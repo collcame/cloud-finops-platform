@@ -1,0 +1,10 @@
+
+streamlit
+boto3
+pandas
+numpy
+plotly
+python-dotenv
+pydantic
+pytest
+reportlab

@@ -1,0 +1,2 @@
+Service,SKU,Region,Location,Instance Type,Operating System,Product Family,Description,Unit,Price (USD),Pricing Model,Source
+AmazonS3,FLOCI-S3-STANDARD-USE1,us-east-1,US East (N. Virginia),,,Storage,$0.023 per GB - first 50 TB / month of storage used,GB-Mo,0.023,On-Demand,Floci Pricing API

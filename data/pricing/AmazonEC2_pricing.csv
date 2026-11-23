@@ -1,0 +1,4 @@
+Service,SKU,Region,Location,Instance Type,Operating System,Product Family,Description,Unit,Price (USD),Pricing Model,Source
+AmazonEC2,FLOCI-EC2-T3MICRO-USE1,us-east-1,US East (N. Virginia),t3.micro,Linux,Compute Instance,$0.0104 per On Demand Linux t3.micro Instance Hour,Hrs,0.0104,On-Demand,Floci Pricing API
+AmazonEC2,FLOCI-EC2-M5LARGE-USE1,us-east-1,US East (N. Virginia),m5.large,Linux,Compute Instance,$0.096 per On Demand Linux m5.large Instance Hour,Hrs,0.096,On-Demand,Floci Pricing API
+AmazonEC2,FLOCI-EC2-C5LARGE-USE1,us-east-1,US East (N. Virginia),c5.large,Linux,Compute Instance,$0.085 per On Demand Linux c5.large Instance Hour,Hrs,0.085,On-Demand,Floci Pricing API

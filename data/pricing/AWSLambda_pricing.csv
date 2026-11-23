@@ -1,0 +1,2 @@
+Service,SKU,Region,Location,Instance Type,Operating System,Product Family,Description,Unit,Price (USD),Pricing Model,Source
+AWSLambda,FLOCI-LAMBDA-REQ-USE1,us-east-1,US East (N. Virginia),,,Serverless,$0.20 per 1M requests,Requests,2e-07,On-Demand,Floci Pricing API
