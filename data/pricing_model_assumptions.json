@@ -1,0 +1,38 @@
+
+{
+    "currency": "USD",
+    "source": "Illustrative discount assumptions for academic cost comparison",
+    "verified_live_pricing": false,
+    "pricing_models": {
+        "On-Demand": {
+            "discount": 0.0,
+            "commitment_years": 0,
+            "interruptible": false
+        },
+        "Reserved Instance (1 Year)": {
+            "discount": 0.35,
+            "commitment_years": 1,
+            "interruptible": false
+        },
+        "Reserved Instance (3 Years)": {
+            "discount": 0.55,
+            "commitment_years": 3,
+            "interruptible": false
+        },
+        "Savings Plan (1 Year)": {
+            "discount": 0.30,
+            "commitment_years": 1,
+            "interruptible": false
+        },
+        "Savings Plan (3 Years)": {
+            "discount": 0.50,
+            "commitment_years": 3,
+            "interruptible": false
+        },
+        "Spot": {
+            "discount": 0.70,
+            "commitment_years": 0,
+            "interruptible": true
+        }
+    }
+}
