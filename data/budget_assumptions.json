@@ -1,0 +1,33 @@
+{
+    "currency": "USD",
+    "source": "Academic demonstration budget assumptions",
+    "default_budget_period": "Monthly",
+    "organization_monthly_budget": 5000,
+    "alert_thresholds": {
+        "warning_percentage": 50,
+        "high_percentage": 80,
+        "critical_percentage": 100
+    },
+    "department_budgets": [
+        {
+            "department": "Development",
+            "monthly_budget": 1000
+        },
+        {
+            "department": "E-commerce",
+            "monthly_budget": 3000
+        },
+        {
+            "department": "Analytics",
+            "monthly_budget": 1500
+        },
+        {
+            "department": "Customer Services",
+            "monthly_budget": 800
+        },
+        {
+            "department": "IT Operations",
+            "monthly_budget": 700
+        }
+    ]
+}
