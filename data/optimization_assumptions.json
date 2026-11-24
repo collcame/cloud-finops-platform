@@ -1,0 +1,44 @@
+
+{
+    "currency": "USD",
+    "source": "Illustrative optimization assumptions for academic FinOps analysis",
+    "verified_live_pricing": false,
+    "months_per_year": 12,
+    "hours_per_month": 730,
+    "optimization_target_percentage": 15,
+    "rightsizing": {
+        "low_cpu_threshold_percentage": 30,
+        "low_memory_threshold_percentage": 40,
+        "maximum_projected_cpu_percentage": 70,
+        "maximum_projected_memory_percentage": 75,
+        "minimum_observation_days": 14
+    },
+    "commitment_pricing": {
+        "minimum_monthly_usage_hours": 600,
+        "minimum_expected_workload_months": 12,
+        "preferred_commitment_years": 1
+    },
+    "spot_instances": {
+        "requires_interruption_tolerance": true,
+        "minimum_savings_percentage": 20
+    },
+    "storage_optimization": {
+        "infrequent_access_minimum_age_days": 30,
+        "archive_minimum_age_days": 90,
+        "minimum_infrequent_storage_percentage": 20
+    },
+    "lambda_optimization": {
+        "minimum_savings_percentage": 5,
+        "maximum_duration_increase_percentage": 10,
+        "requires_benchmark_validation": true
+    },
+    "scaling_optimization": {
+        "target_utilization_percentage": 70,
+        "maximum_unmet_requests": 0,
+        "minimum_request_success_rate_percentage": 100
+    },
+    "priority_thresholds": {
+        "high_monthly_savings_usd": 100,
+        "medium_monthly_savings_usd": 25
+    }
+}

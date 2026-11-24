@@ -1,0 +1,230 @@
+
+{
+    "organization": "Cloud FinOps Demonstration Company",
+    "currency": "USD",
+    "monthly_budget": 5000,
+    "source": "Synthetic infrastructure and utilization data for academic demonstration",
+    "region": "us-east-1",
+    "resources": [
+        {
+            "resource_id": "ec2-development-001",
+            "name": "Development Application Servers",
+            "service": "AmazonEC2",
+            "department": "Development",
+            "environment": "Development",
+            "project": "Application Development",
+            "instance_type": "m5.large",
+            "operating_system": "Linux",
+            "quantity": 10,
+            "monthly_hours": 730,
+            "vcpu": 2,
+            "memory_gb": 8,
+            "cpu_utilization": 18,
+            "memory_utilization": 30,
+            "observation_days": 30,
+            "expected_workload_months": 6,
+            "predictable_workload": false,
+            "interruption_tolerant": false,
+            "rightsizing_candidates": [
+                {
+                    "instance_type": "c5.large",
+                    "vcpu": 2,
+                    "memory_gb": 4
+                },
+                {
+                    "instance_type": "t3.micro",
+                    "vcpu": 2,
+                    "memory_gb": 1
+                }
+            ]
+        },
+        {
+            "resource_id": "ec2-production-001",
+            "name": "Production Application Servers",
+            "service": "AmazonEC2",
+            "department": "E-commerce",
+            "environment": "Production",
+            "project": "Online Store",
+            "instance_type": "m5.large",
+            "operating_system": "Linux",
+            "quantity": 20,
+            "monthly_hours": 730,
+            "vcpu": 2,
+            "memory_gb": 8,
+            "cpu_utilization": 55,
+            "memory_utilization": 65,
+            "observation_days": 30,
+            "expected_workload_months": 24,
+            "predictable_workload": true,
+            "interruption_tolerant": false,
+            "rightsizing_candidates": [
+                {
+                    "instance_type": "c5.large",
+                    "vcpu": 2,
+                    "memory_gb": 4
+                }
+            ]
+        },
+        {
+            "resource_id": "ec2-analytics-001",
+            "name": "Analytics Batch Processing",
+            "service": "AmazonEC2",
+            "department": "Analytics",
+            "environment": "Production",
+            "project": "Business Analytics",
+            "instance_type": "c5.large",
+            "operating_system": "Linux",
+            "quantity": 10,
+            "monthly_hours": 300,
+            "vcpu": 2,
+            "memory_gb": 4,
+            "cpu_utilization": 75,
+            "memory_utilization": 60,
+            "observation_days": 30,
+            "expected_workload_months": 12,
+            "predictable_workload": false,
+            "interruption_tolerant": true,
+            "rightsizing_candidates": []
+        },
+        {
+            "resource_id": "ec2-web-001",
+            "name": "Customer Web Application",
+            "service": "AmazonEC2",
+            "department": "Customer Services",
+            "environment": "Production",
+            "project": "Customer Portal",
+            "instance_type": "m5.large",
+            "operating_system": "Linux",
+            "quantity": 10,
+            "monthly_hours": 730,
+            "vcpu": 2,
+            "memory_gb": 8,
+            "cpu_utilization": 35,
+            "memory_utilization": 50,
+            "observation_days": 30,
+            "expected_workload_months": 12,
+            "predictable_workload": true,
+            "interruption_tolerant": false,
+            "rightsizing_candidates": [],
+            "scaling_profile": {
+                "scenario_name": "Sudden Traffic Spike",
+                "daily_requests": 200000,
+                "simulation_days": 30,
+                "requests_per_instance_per_hour": 5000,
+                "target_utilization": 0.7,
+                "minimum_instances": 2,
+                "maximum_instances": 10,
+                "additional_monthly_scaling_cost": 40
+            }
+        },
+        {
+            "resource_id": "s3-production-001",
+            "name": "Production Document Storage",
+            "service": "AmazonS3",
+            "department": "E-commerce",
+            "environment": "Production",
+            "project": "Online Store",
+            "storage_class": "STANDARD",
+            "total_storage_gb": 20000,
+            "infrequent_storage_percentage": 65,
+            "minimum_object_age_days": 60,
+            "monthly_retrieval_gb": 200,
+            "immediate_access_required": true,
+            "expected_retention_days": 360,
+            "transition_cost_usd": 40
+        },
+        {
+            "resource_id": "s3-archive-001",
+            "name": "Historical Analytics Archive",
+            "service": "AmazonS3",
+            "department": "Analytics",
+            "environment": "Production",
+            "project": "Historical Data Retention",
+            "storage_class": "STANDARD",
+            "total_storage_gb": 30000,
+            "infrequent_storage_percentage": 85,
+            "minimum_object_age_days": 180,
+            "monthly_retrieval_gb": 100,
+            "immediate_access_required": false,
+            "expected_retention_days": 720,
+            "transition_cost_usd": 75
+        },
+        {
+            "resource_id": "lambda-orders-001",
+            "name": "Order Processing Function",
+            "service": "AWSLambda",
+            "department": "E-commerce",
+            "environment": "Production",
+            "project": "Order Processing",
+            "monthly_invocations": 100000000,
+            "current_memory_mb": 1024,
+            "current_duration_ms": 200,
+            "benchmark_candidates": [
+                {
+                    "candidate_memory_mb": 512,
+                    "candidate_duration_ms": 210,
+                    "benchmark_validated": true
+                },
+                {
+                    "candidate_memory_mb": 256,
+                    "candidate_duration_ms": 350,
+                    "benchmark_validated": true
+                },
+                {
+                    "candidate_memory_mb": 2048,
+                    "candidate_duration_ms": 75,
+                    "benchmark_validated": true
+                }
+            ]
+        },
+        {
+            "resource_id": "lambda-notifications-001",
+            "name": "Customer Notification Function",
+            "service": "AWSLambda",
+            "department": "Customer Services",
+            "environment": "Production",
+            "project": "Customer Notifications",
+            "monthly_invocations": 20000000,
+            "current_memory_mb": 512,
+            "current_duration_ms": 150,
+            "benchmark_candidates": [
+                {
+                    "candidate_memory_mb": 256,
+                    "candidate_duration_ms": 155,
+                    "benchmark_validated": true
+                },
+                {
+                    "candidate_memory_mb": 128,
+                    "candidate_duration_ms": 180,
+                    "benchmark_validated": false
+                }
+            ]
+        }
+    ],
+    "additional_monthly_costs": [
+        {
+            "service": "AmazonRDS",
+            "department": "E-commerce",
+            "description": "Managed database infrastructure",
+            "monthly_cost_usd": 350
+        },
+        {
+            "service": "AmazonDynamoDB",
+            "department": "Customer Services",
+            "description": "Application data storage",
+            "monthly_cost_usd": 150
+        },
+        {
+            "service": "AmazonCloudWatch",
+            "department": "IT Operations",
+            "description": "Monitoring and logging",
+            "monthly_cost_usd": 100
+        },
+        {
+            "service": "AWSBackup",
+            "department": "IT Operations",
+            "description": "Infrastructure backup services",
+            "monthly_cost_usd": 100
+        }
+    ]
+}
