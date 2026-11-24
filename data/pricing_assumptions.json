@@ -1,0 +1,47 @@
+
+{
+    "currency": "USD",
+    "reference_region": "us-east-1",
+    "source": "Illustrative pricing assumptions for academic cost estimation",
+    "verified_live_pricing": false,
+    "hours_per_month": 730,
+    "days_per_month": 30,
+    "months_per_year": 12,
+    "ec2": {
+        "linux_hourly": {
+            "t3.micro": 0.0104,
+            "m5.large": 0.096,
+            "c5.large": 0.085
+        },
+        "windows_hourly": {
+            "t3.micro": 0.0196,
+            "m5.large": 0.188,
+            "c5.large": 0.177
+        }
+    },
+    "s3": {
+        "storage_per_gb_month": {
+            "STANDARD": 0.023,
+            "STANDARD_IA": 0.0125,
+            "GLACIER": 0.0036
+        },
+        "blended_request_cost_per_1000": 0.005
+    },
+    "lambda": {
+        "cost_per_request": 0.0000002,
+        "cost_per_gb_second": 0.0000166667
+    },
+    "dynamodb": {
+        "storage_per_gb_month": 0.25,
+        "on_demand_read_per_million": 0.125,
+        "on_demand_write_per_million": 0.625
+    },
+    "rds": {
+        "instance_hourly": {
+            "db.t3.micro": 0.017,
+            "db.t3.small": 0.034,
+            "db.m5.large": 0.171
+        },
+        "storage_per_gb_month": 0.115
+    }
+}
