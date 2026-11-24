@@ -1,0 +1,48 @@
+
+{
+    "source": "Synthetic workload assumptions for academic simulation",
+    "simulation_days": 30,
+    "hours_per_day": 24,
+    "scenarios": {
+        "Normal Demand": {
+            "description": "Consistent baseline workload throughout the simulation period.",
+            "pattern": "constant",
+            "demand_multiplier": 1.0
+        },
+        "Peak Demand": {
+            "description": "Sustained increase in workload demand.",
+            "pattern": "constant",
+            "demand_multiplier": 2.5
+        },
+        "Seasonal Demand": {
+            "description": "Periodic fluctuations in workload demand.",
+            "pattern": "seasonal",
+            "minimum_multiplier": 0.7,
+            "maximum_multiplier": 2.0,
+            "cycles": 1
+        },
+        "Sudden Traffic Spike": {
+            "description": "Temporary increase in traffic followed by a return to normal demand.",
+            "pattern": "spike",
+            "baseline_multiplier": 1.0,
+            "spike_multiplier": 4.0,
+            "spike_start_day": 14,
+            "spike_duration_days": 3
+        }
+    },
+    "default_workload": {
+        "daily_requests": 100000,
+        "requests_per_instance_per_hour": 5000,
+        "target_utilization": 0.70,
+        "minimum_instances": 1,
+        "maximum_instances": 20,
+        "instance_type": "m5.large",
+        "operating_system": "Linux",
+        "region": "us-east-1",
+        "lambda_memory_mb": 512,
+        "lambda_duration_ms": 200,
+        "lambda_invocations_per_request": 1,
+        "s3_baseline_storage_gb": 100,
+        "s3_storage_growth_gb_per_1000_requests": 0.01
+    }
+}
