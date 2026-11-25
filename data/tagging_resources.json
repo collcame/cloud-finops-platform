@@ -1,0 +1,173 @@
+{
+    "organization": "Cloud FinOps Demonstration Company",
+    "currency": "USD",
+    "source": "Synthetic Resource Tagging Inventory",
+    "billing_source": "data/sample_billing.csv",
+    "resources": [
+        {
+            "resource_id": "DEV-001",
+            "resource_name": "Development Compute Servers",
+            "service": "AmazonEC2",
+            "region": "us-east-1",
+            "tags": {
+                "Department": "Development",
+                "Project": "Development",
+                "Environment": "Development",
+                "Owner": "Development Team",
+                "CostCenter": "CC-100"
+            }
+        },
+        {
+            "resource_id": "DEV-002",
+            "resource_name": "Development Storage",
+            "service": "AmazonS3",
+            "region": "us-east-1",
+            "tags": {
+                "Department": "Development",
+                "Project": "Development",
+                "Environment": "Development",
+                "CostCenter": "CC-100"
+            }
+        },
+        {
+            "resource_id": "E-C-001",
+            "resource_name": "E-commerce Application Servers",
+            "service": "AmazonEC2",
+            "region": "us-east-1",
+            "tags": {
+                "Department": "E-commerce",
+                "Project": "E-commerce",
+                "Environment": "Production",
+                "Owner": "E-commerce Team",
+                "CostCenter": "CC-200"
+            }
+        },
+        {
+            "resource_id": "E-C-002",
+            "resource_name": "E-commerce Database",
+            "service": "AmazonRDS",
+            "region": "us-east-1",
+            "tags": {
+                "Department": "E-commerce",
+                "Project": "E-commerce",
+                "Environment": "Production",
+                "Owner": "Database Team",
+                "CostCenter": "CC-200"
+            }
+        },
+        {
+            "resource_id": "E-C-003",
+            "resource_name": "E-commerce Object Storage",
+            "service": "AmazonS3",
+            "region": "us-east-1",
+            "tags": {
+                "Department": "E-commerce",
+                "Project": "E-commerce",
+                "Environment": "Production",
+                "Owner": "E-commerce Team",
+                "CostCenter": "CC-200"
+            }
+        },
+        {
+            "resource_id": "E-C-004",
+            "resource_name": "E-commerce Load Balancer",
+            "service": "AWSELB",
+            "region": "us-east-1",
+            "tags": {
+                "Department": "E-commerce",
+                "Environment": "Production"
+            }
+        },
+        {
+            "resource_id": "ANA-001",
+            "resource_name": "Analytics Processing Servers",
+            "service": "AmazonEC2",
+            "region": "us-west-2",
+            "tags": {
+                "Department": "Analytics",
+                "Project": "Analytics",
+                "Environment": "Production",
+                "Owner": "Analytics Team",
+                "CostCenter": "CC-300"
+            }
+        },
+        {
+            "resource_id": "ANA-002",
+            "resource_name": "Analytics Data Lake",
+            "service": "AmazonS3",
+            "region": "us-west-2",
+            "tags": {
+                "Department": "Analytics",
+                "Project": "Analytics",
+                "Environment": "Production",
+                "Owner": "Data Engineering Team",
+                "CostCenter": "CC-200"
+            }
+        },
+        {
+            "resource_id": "ANA-003",
+            "resource_name": "Analytics Query Service",
+            "service": "AmazonAthena",
+            "region": "us-west-2",
+            "tags": {}
+        },
+        {
+            "resource_id": "CUS-001",
+            "resource_name": "Customer Services Functions",
+            "service": "AWSLambda",
+            "region": "us-east-1",
+            "tags": {
+                "Department": "Customer Services",
+                "Project": "CustomerServices",
+                "Environment": "Production",
+                "Owner": "Customer Services Team",
+                "CostCenter": "CC-400"
+            }
+        },
+        {
+            "resource_id": "CUS-002",
+            "resource_name": "Customer Services Database",
+            "service": "AmazonDynamoDB",
+            "region": "us-east-1",
+            "tags": {
+                "Department": "Customer Services",
+                "Project": "CustomerServices",
+                "Environment": "Prod",
+                "Owner": "Customer Services Team",
+                "CostCenter": "CC-400"
+            }
+        },
+        {
+            "resource_id": "CUS-003",
+            "resource_name": "Customer Services Storage",
+            "service": "AmazonS3",
+            "region": "us-east-1",
+            "tags": {
+                "Department": "Customer Services",
+                "Project": "CustomerServices",
+                "Environment": "Production",
+                "Owner": "Customer Services Team"
+            }
+        },
+        {
+            "resource_id": "IT -001",
+            "resource_name": "Infrastructure Monitoring",
+            "service": "AmazonCloudWatch",
+            "region": "us-west-2",
+            "tags": {
+                "Department": "IT Operations",
+                "Project": "ITOperations",
+                "Environment": "Production",
+                "Owner": "IT Operations Team",
+                "CostCenter": "CC-500"
+            }
+        },
+        {
+            "resource_id": "IT -002",
+            "resource_name": "Infrastructure Backup Service",
+            "service": "AWSBackup",
+            "region": "us-west-2",
+            "tags": {}
+        }
+    ]
+}
