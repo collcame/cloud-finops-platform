@@ -1,0 +1,78 @@
+{
+    "currency": "USD",
+    "source": "Illustrative resource utilization assumptions for academic demonstration",
+    "telemetry_source": "Synthetic Resource Utilization Data",
+    "reference_region": "us-east-1",
+    "hours_per_month": 730,
+    "months_per_year": 12,
+    "default_observation_days": 30,
+    "minimum_observation_days": 14,
+    "sampling_interval_minutes": 60,
+    "utilization_thresholds": {
+        "underutilized_cpu_average_percentage": 30,
+        "underutilized_memory_average_percentage": 40,
+        "overutilized_cpu_p95_percentage": 80,
+        "overutilized_memory_p95_percentage": 85
+    },
+    "rightsizing_constraints": {
+        "maximum_projected_cpu_p95_percentage": 70,
+        "maximum_projected_memory_p95_percentage": 75,
+        "maximum_projected_cpu_peak_percentage": 95,
+        "maximum_projected_memory_peak_percentage": 95,
+        "minimum_savings_percentage": 5,
+        "minimum_data_coverage_percentage": 95,
+        "require_cpu_and_memory_metrics": true,
+        "require_performance_validation": true
+    },
+    "instance_catalog": {
+        "t3.micro": {
+            "family": "General Purpose",
+            "vcpu": 2,
+            "memory_gb": 1,
+            "burstable": true,
+            "illustrative_linux_hourly_rate": 0.0104
+        },
+        "c5.large": {
+            "family": "Compute Optimized",
+            "vcpu": 2,
+            "memory_gb": 4,
+            "burstable": false,
+            "illustrative_linux_hourly_rate": 0.085
+        },
+        "m5.large": {
+            "family": "General Purpose",
+            "vcpu": 2,
+            "memory_gb": 8,
+            "burstable": false,
+            "illustrative_linux_hourly_rate": 0.096
+        },
+        "m5.xlarge": {
+            "family": "General Purpose",
+            "vcpu": 4,
+            "memory_gb": 16,
+            "burstable": false,
+            "illustrative_linux_hourly_rate": 0.192
+        },
+        "c5.xlarge": {
+            "family": "Compute Optimized",
+            "vcpu": 4,
+            "memory_gb": 8,
+            "burstable": false,
+            "illustrative_linux_hourly_rate": 0.17
+        },
+        "r5.large": {
+            "family": "Memory Optimized",
+            "vcpu": 2,
+            "memory_gb": 16,
+            "burstable": false,
+            "illustrative_linux_hourly_rate": 0.126
+        },
+        "r5.xlarge": {
+            "family": "Memory Optimized",
+            "vcpu": 4,
+            "memory_gb": 32,
+            "burstable": false,
+            "illustrative_linux_hourly_rate": 0.252
+        }
+    }
+}
