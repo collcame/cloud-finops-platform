@@ -1,0 +1,270 @@
+{
+    "organization": "Cloud FinOps Demonstration Company",
+    "currency": "USD",
+    "source": "Synthetic Storage and Backup Inventory",
+    "region": "us-east-1",
+    "storage_resources": [
+        {
+            "resource_id": "s3-production-001",
+            "resource_name": "Production Documents",
+            "department": "E-commerce",
+            "environment": "Production",
+            "region": "us-east-1",
+            "storage_class": "STANDARD",
+            "storage_gb": 20000,
+            "object_count": 2000000,
+            "monthly_retrieval_gb": 1000,
+            "required_retention_days": 360,
+            "immediate_access_required": true,
+            "object_age_distribution": [
+                {
+                    "minimum_age_days": 0,
+                    "storage_percentage": 35,
+                    "retrieval_percentage": 80
+                },
+                {
+                    "minimum_age_days": 60,
+                    "storage_percentage": 65,
+                    "retrieval_percentage": 20
+                }
+            ]
+        },
+        {
+            "resource_id": "s3-archive-001",
+            "resource_name": "Historical Business Records",
+            "department": "IT Operations",
+            "environment": "Production",
+            "region": "us-east-1",
+            "storage_class": "STANDARD",
+            "storage_gb": 30000,
+            "object_count": 3000000,
+            "monthly_retrieval_gb": 100,
+            "required_retention_days": 720,
+            "immediate_access_required": false,
+            "object_age_distribution": [
+                {
+                    "minimum_age_days": 0,
+                    "storage_percentage": 15,
+                    "retrieval_percentage": 50
+                },
+                {
+                    "minimum_age_days": 180,
+                    "storage_percentage": 85,
+                    "retrieval_percentage": 50
+                }
+            ]
+        },
+        {
+            "resource_id": "s3-media-001",
+            "resource_name": "Active Website Media",
+            "department": "E-commerce",
+            "environment": "Production",
+            "region": "us-east-1",
+            "storage_class": "STANDARD",
+            "storage_gb": 5000,
+            "object_count": 500000,
+            "monthly_retrieval_gb": 15000,
+            "required_retention_days": 365,
+            "immediate_access_required": true,
+            "object_age_distribution": [
+                {
+                    "minimum_age_days": 0,
+                    "storage_percentage": 20,
+                    "retrieval_percentage": 30
+                },
+                {
+                    "minimum_age_days": 90,
+                    "storage_percentage": 80,
+                    "retrieval_percentage": 70
+                }
+            ]
+        },
+        {
+            "resource_id": "s3-analytics-001",
+            "resource_name": "Historical Analytics Data",
+            "department": "Analytics",
+            "environment": "Production",
+            "region": "us-east-1",
+            "storage_class": "STANDARD",
+            "storage_gb": 12000,
+            "object_count": 240000,
+            "monthly_retrieval_gb": 300,
+            "required_retention_days": 365,
+            "immediate_access_required": false,
+            "object_age_distribution": [
+                {
+                    "minimum_age_days": 0,
+                    "storage_percentage": 20,
+                    "retrieval_percentage": 70
+                },
+                {
+                    "minimum_age_days": 30,
+                    "storage_percentage": 20,
+                    "retrieval_percentage": 20
+                },
+                {
+                    "minimum_age_days": 90,
+                    "storage_percentage": 30,
+                    "retrieval_percentage": 8
+                },
+                {
+                    "minimum_age_days": 180,
+                    "storage_percentage": 30,
+                    "retrieval_percentage": 2
+                }
+            ]
+        },
+        {
+            "resource_id": "s3-development-001",
+            "resource_name": "Development Artifacts",
+            "department": "Development",
+            "environment": "Development",
+            "region": "us-east-1",
+            "storage_class": "STANDARD",
+            "storage_gb": 1500,
+            "object_count": 150000,
+            "monthly_retrieval_gb": 500,
+            "required_retention_days": 30,
+            "immediate_access_required": true,
+            "object_age_distribution": [
+                {
+                    "minimum_age_days": 0,
+                    "storage_percentage": 70,
+                    "retrieval_percentage": 90
+                },
+                {
+                    "minimum_age_days": 30,
+                    "storage_percentage": 30,
+                    "retrieval_percentage": 10
+                }
+            ]
+        },
+        {
+            "resource_id": "s3-logs-001",
+            "resource_name": "Application and Audit Logs",
+            "department": "IT Operations",
+            "environment": "Production",
+            "region": "us-east-1",
+            "storage_class": "STANDARD",
+            "storage_gb": 8000,
+            "object_count": 160000000,
+            "monthly_retrieval_gb": 80,
+            "required_retention_days": 365,
+            "immediate_access_required": false,
+            "object_age_distribution": [
+                {
+                    "minimum_age_days": 0,
+                    "storage_percentage": 10,
+                    "retrieval_percentage": 80
+                },
+                {
+                    "minimum_age_days": 30,
+                    "storage_percentage": 20,
+                    "retrieval_percentage": 15
+                },
+                {
+                    "minimum_age_days": 90,
+                    "storage_percentage": 30,
+                    "retrieval_percentage": 4
+                },
+                {
+                    "minimum_age_days": 180,
+                    "storage_percentage": 40,
+                    "retrieval_percentage": 1
+                }
+            ]
+        }
+    ],
+    "backup_resources": [
+        {
+            "resource_id": "backup-production-001",
+            "resource_name": "Production Database Backups",
+            "protected_resource_type": "RDS",
+            "department": "E-commerce",
+            "environment": "Production",
+            "region": "us-east-1",
+            "protected_data_gb": 2000,
+            "daily_change_percentage": 5,
+            "current_retention_days": 180,
+            "required_retention_days": 90,
+            "current_backup_interval_hours": 6,
+            "required_rpo_hours": 6,
+            "required_rto_hours": 4,
+            "current_cold_transition_days": null,
+            "cold_storage_allowed": false,
+            "monthly_restore_gb": 100
+        },
+        {
+            "resource_id": "backup-development-001",
+            "resource_name": "Development Environment Backups",
+            "protected_resource_type": "EBS",
+            "department": "Development",
+            "environment": "Development",
+            "region": "us-east-1",
+            "protected_data_gb": 500,
+            "daily_change_percentage": 10,
+            "current_retention_days": 90,
+            "required_retention_days": 14,
+            "current_backup_interval_hours": 6,
+            "required_rpo_hours": 24,
+            "required_rto_hours": 24,
+            "current_cold_transition_days": null,
+            "cold_storage_allowed": false,
+            "monthly_restore_gb": 50
+        },
+        {
+            "resource_id": "backup-compliance-001",
+            "resource_name": "Long-Term Compliance Backups",
+            "protected_resource_type": "EFS",
+            "department": "IT Operations",
+            "environment": "Production",
+            "region": "us-east-1",
+            "protected_data_gb": 3000,
+            "daily_change_percentage": 1,
+            "current_retention_days": 365,
+            "required_retention_days": 365,
+            "current_backup_interval_hours": 24,
+            "required_rpo_hours": 24,
+            "required_rto_hours": 48,
+            "current_cold_transition_days": null,
+            "cold_storage_allowed": true,
+            "monthly_restore_gb": 20
+        },
+        {
+            "resource_id": "backup-analytics-001",
+            "resource_name": "Analytics Platform Backups",
+            "protected_resource_type": "EBS",
+            "department": "Analytics",
+            "environment": "Production",
+            "region": "us-east-1",
+            "protected_data_gb": 1500,
+            "daily_change_percentage": 3,
+            "current_retention_days": 180,
+            "required_retention_days": 60,
+            "current_backup_interval_hours": 12,
+            "required_rpo_hours": 24,
+            "required_rto_hours": 12,
+            "current_cold_transition_days": null,
+            "cold_storage_allowed": false,
+            "monthly_restore_gb": 30
+        },
+        {
+            "resource_id": "backup-critical-001",
+            "resource_name": "Critical Customer Service Backups",
+            "protected_resource_type": "RDS",
+            "department": "Customer Services",
+            "environment": "Production",
+            "region": "us-east-1",
+            "protected_data_gb": 800,
+            "daily_change_percentage": 8,
+            "current_retention_days": 30,
+            "required_retention_days": 30,
+            "current_backup_interval_hours": 1,
+            "required_rpo_hours": 1,
+            "required_rto_hours": 2,
+            "current_cold_transition_days": null,
+            "cold_storage_allowed": false,
+            "monthly_restore_gb": 80
+        }
+    ]
+}

@@ -1,0 +1,86 @@
+{
+    "currency": "USD",
+    "source": "Illustrative pricing assumptions for academic storage optimization",
+    "verified_live_pricing": false,
+    "reference_region": "us-east-1",
+    "days_per_month": 30,
+    "months_per_year": 12,
+    "storage_classes": {
+        "STANDARD": {
+            "display_name": "S3 Standard",
+            "storage_per_gb_month": 0.023,
+            "retrieval_per_gb": 0.0,
+            "minimum_storage_days": 0,
+            "minimum_billable_object_size_kb": 0,
+            "immediate_access": true
+        },
+        "STANDARD_IA": {
+            "display_name": "S3 Standard-Infrequent Access",
+            "storage_per_gb_month": 0.0125,
+            "retrieval_per_gb": 0.01,
+            "minimum_storage_days": 30,
+            "minimum_billable_object_size_kb": 128,
+            "immediate_access": true
+        },
+        "GLACIER_IR": {
+            "display_name": "S3 Glacier Instant Retrieval",
+            "storage_per_gb_month": 0.004,
+            "retrieval_per_gb": 0.03,
+            "minimum_storage_days": 90,
+            "minimum_billable_object_size_kb": 128,
+            "immediate_access": true
+        },
+        "GLACIER": {
+            "display_name": "S3 Glacier Flexible Retrieval",
+            "storage_per_gb_month": 0.0036,
+            "retrieval_per_gb": 0.01,
+            "minimum_storage_days": 90,
+            "minimum_billable_object_size_kb": 0,
+            "immediate_access": false
+        },
+        "DEEP_ARCHIVE": {
+            "display_name": "S3 Glacier Deep Archive",
+            "storage_per_gb_month": 0.00099,
+            "retrieval_per_gb": 0.02,
+            "minimum_storage_days": 180,
+            "minimum_billable_object_size_kb": 0,
+            "immediate_access": false
+        }
+    },
+    "transition_cost_per_1000_objects": {
+        "STANDARD_IA": 0.01,
+        "GLACIER_IR": 0.02,
+        "GLACIER": 0.03,
+        "DEEP_ARCHIVE": 0.05
+    },
+    "backup_pricing": {
+        "warm_storage_per_gb_month": 0.05,
+        "cold_storage_per_gb_month": 0.01,
+        "warm_restore_per_gb": 0.02,
+        "cold_restore_per_gb": 0.03,
+        "minimum_cold_storage_days": 90
+    },
+    "lifecycle_policy": {
+        "infrequent_access_after_days": 30,
+        "archive_after_days": 90,
+        "deep_archive_after_days": 180
+    },
+    "backup_policy": {
+        "default_retention_days": 90,
+        "minimum_retention_days": 7,
+        "default_backup_interval_hours": 24,
+        "default_daily_change_percentage": 5,
+        "default_cold_transition_days": 30
+    },
+    "optimization_constraints": {
+        "minimum_savings_percentage": 5,
+        "maximum_payback_months": 12,
+        "preserve_required_retention": true,
+        "preserve_recovery_requirements": true,
+        "preserve_immediate_access_requirements": true,
+        "account_for_retrieval_costs": true,
+        "account_for_transition_costs": true,
+        "account_for_minimum_storage_duration": true,
+        "require_production_validation": true
+    }
+}
