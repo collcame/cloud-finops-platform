@@ -29,7 +29,7 @@ services:
       context: .
       dockerfile: Dockerfile
 
-    image: cloud-finops-platform:1.0.0
+    image: cloud-finops-platform:1.1.0
     restart: unless-stopped
 
     depends_on:

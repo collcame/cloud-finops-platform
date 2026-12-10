@@ -16,6 +16,10 @@ The platform combines cloud pricing discovery, financial analytics, infrastructu
 | Cloud Emulator | Floci |
 | Functional Modules | 13 |
 | Automated Tests Passed | 1,427 |
+| Current Release | v1.1.0 |
+| Dashboard Pages | 14 |
+| Automated Dashboard Smoke Tests | 14/14 Passed |
+| Deployment Status | Operational |
 | Development Status | Feature Complete |
 
 ## Business Objectives
@@ -148,15 +152,61 @@ The application separates presentation, business logic, cloud integration, persi
 | Cloud Emulation | Docker |
 | Version Control | Git, GitHub |
 
+## User Interface Architecture
+
+Version 1.1.0 introduces a comprehensive redesign of the
+homepage and all 13 functional modules.
+
+The redesigned interface emphasizes financial clarity,
+consistent navigation and progressive disclosure of
+configuration options and analytical results.
+
+### Interface Design
+
+- Centralized navigation organized by functional category.
+- Consistent page headings and section hierarchy.
+- Reusable financial metric cards.
+- Restrained financial dashboard color palette.
+- Consistent Plotly chart styling.
+- Tab-based organization of analytical results.
+- Collapsible configuration panels.
+- Reduced visual clutter and unnecessary scrolling.
+- Accessible methodology, assumptions and export controls.
+
+### Presentation Components
+
+| Component | Responsibility |
+|---|---|
+| app.py | Application entry point and centralized navigation |
+| overview.py | Executive financial overview and homepage |
+| services/ui_theme.py | Shared styling and visualization helpers |
+| .streamlit/config.toml | Streamlit theme configuration |
+| pages/ | Individual functional module interfaces |
+
+The redesign retains the existing financial models,
+service-layer functionality, persistence mechanisms and
+AWS-compatible emulator integration.
+
+All 1,427 regression tests and all 14 dashboard smoke
+tests passed following the redesign.
+
 ## Repository Structure
 
 ```text
 cloud-finops-platform/
 |
 |-- app.py
+|-- overview.py
+|-- Dockerfile
+|-- docker-compose.yml
+|-- docker-compose.preview.yml
+|-- .dockerignore
 |-- requirements.txt
 |-- .env.example
 |-- .gitignore
+|
+|-- .streamlit/
+|   |-- config.toml
 |
 |-- pages/
 |   |-- 01_Pricing_Explorer.py
@@ -174,6 +224,7 @@ cloud-finops-platform/
 |   |-- 13_Storage_Optimization.py
 |
 |-- services/
+|   |-- ui_theme.py
 |   |-- floci_client.py
 |   |-- pricing_service.py
 |   |-- cost_service.py
@@ -208,10 +259,22 @@ cloud-finops-platform/
 |-- tests/
 |   |-- 14 automated test files
 |
+|-- docs/
+|   |-- FLOCI_COMPATIBILITY.md
+|
+|-- reports/
+|   |-- Cloud_FinOps_Management_Report_FINAL.pdf
+|
+|-- screenshots/
+|   |-- 14 dashboard screenshots
+|
 |-- README.md
 ```
 
-Local SQLite databases, virtual environments and generated reports are runtime artifacts rather than required source files.
+Local SQLite databases, virtual environments and dynamically
+generated reports are runtime artifacts rather than required
+source files. The finalized academic management report is
+included separately as project documentation.
 
 ## Installation and Setup
 
@@ -491,17 +554,43 @@ python -m pytest -q
 
 | Metric | Result |
 |---|---:|
-| Test Date | December 9, 2026 |
+| Test Date | December 10, 2026 |
 | Passed | 1,427 |
 | Failed | 0 |
 | Warnings | 2 |
-| Execution Time | 46.49 seconds |
+| Execution Time | 29.50 seconds |
 
 The two warnings occurred during invalid-date and invalid-timestamp validation tests and did not cause test failures.
 
 Floci must be available for the emulator integration tests.
 
-These results describe the verified regression run before the final homepage and provisioning script additions. The final release should be regression-tested again before deployment.
+These results were obtained from the final rebuilt v1.1.0
+preview Docker image before its promotion to the production
+release image.
+
+The regression suite completed successfully with the
+dedicated preview Floci emulator available.
+
+### Dashboard Smoke Testing
+
+Streamlit AppTest was used to initialize the application
+through its main entry point and navigate to every
+registered functional module.
+
+| Metric | Result |
+|---|---:|
+| Homepage Tests | 1/1 Passed |
+| Functional Module Tests | 13/13 Passed |
+| Total Dashboard Pages | 14 |
+| Successful Page Loads | 14 |
+| Failed Page Loads | 0 |
+| Pass Rate | 100% |
+
+The smoke tests verify successful page initialization and
+navigation without application exceptions.
+
+They do not constitute exhaustive browser-based testing
+of every form, filter, export or mutable workflow.
 
 ## Reporting
 
@@ -552,7 +641,7 @@ The final integration includes a unified homepage, regional financial analysis, 
 
 **Cameron Collins**
 
-Bachelor of Computer Science Student  
+Bachelor of Computer Science Student
 Sheridan College
 
 - GitHub: https://github.com/collcame
@@ -639,7 +728,7 @@ all deployment volumes and their stored data.
 
 | Component | Configuration |
 |---|---|
-| Application Image | cloud-finops-platform:1.0.0 |
+| Application Image | cloud-finops-platform:1.1.0 |
 | Python Runtime | Python 3.12 Slim |
 | Streamlit Version | 1.67.0 |
 | Floci Version | 2.1.0 |
@@ -723,6 +812,55 @@ fully locked.
 The deployment has been successfully validated using Docker Desktop
 and an independent Linux home server environment.
 
+## Isolated UI Preview Environment
+
+The repository includes a separate Docker Compose override
+for developing and validating interface changes without
+interrupting the primary deployment.
+
+| Component | Primary Deployment | Preview Deployment |
+|---|---|---|
+| Compose Project | cloud-finops-platform | cloud-finops-preview |
+| Application Image | cloud-finops-platform:1.1.0 | cloud-finops-platform:ui-preview |
+| Host Port | 8505 | 8507 |
+| Application Data | Dedicated volumes | Separate dedicated volumes |
+| Floci State | Dedicated volume | Separate dedicated volume |
+| Docker Network | Dedicated network | Separate dedicated network |
+
+### Start the Preview Environment
+
+```bash
+FINOPS_PORT=8507 docker compose \
+    -p cloud-finops-preview \
+    -f docker-compose.yml \
+    -f docker-compose.preview.yml \
+    up -d --build --wait
+```
+
+The preview dashboard is available at:
+
+http://localhost:8507
+
+Preview data is independent of production data.
+Initialize demonstration resources in the preview project
+when required.
+
+### Stop the Preview Environment
+
+```bash
+docker compose \
+    -p cloud-finops-preview \
+    -f docker-compose.yml \
+    -f docker-compose.preview.yml \
+    down
+```
+
+The preview override assigns a dedicated application image
+tag and disables automatic container restart.
+
+Always include both Compose files when building or running
+the preview environment to preserve image isolation.
+
 ## Home Server and Remote Deployment
 
 The Cloud FinOps Platform is deployed on a self-hosted Linux virtual
@@ -784,7 +922,7 @@ Docker network and is not exposed through the public gateway.
 - Certificate deployment hook validates and reloads Nginx.
 - Existing infrastructure services remain operational.
 
-### Final Cross-Environment Regression Results
+### Original v1.0.0 Cross-Environment Regression Results
 
 | Metric | Windows Native | Docker Desktop | Home Server Docker |
 |---|---:|---:|---:|
@@ -800,7 +938,7 @@ validation tests. They do not represent failed tests.
 Execution times are observed results rather than a controlled
 hardware performance benchmark.
 
-### Home Server Resource Consumption
+### Original v1.0.0 Home Server Resource Consumption
 
 | Component | Memory Usage | CPU Usage |
 |---|---:|---:|
@@ -814,7 +952,7 @@ Combined container memory consumption represented approximately
 These measurements represent a point-in-time resource snapshot,
 not sustained load testing or peak resource requirements.
 
-### Home Server Deployment Validation
+### Original v1.0.0 Home Server Deployment Validation
 
 The following checks were completed successfully:
 
@@ -875,7 +1013,155 @@ The platform has completed development, automated testing,
 containerization, persistent storage validation and authenticated
 remote deployment.
 
-All 13 application modules are implemented and operational.
+Version 1.1.0 is operational at the authenticated public
+demonstration endpoint.
+
+All 13 application modules remain implemented and operational.
 
 The live demonstration environment is intended for authorized
 academic evaluation. It is not a multi-tenant production service.
+
+## Release History
+
+### v1.1.0 - Dashboard Redesign
+
+Deployed December 10, 2026.
+
+This release introduces the redesigned presentation layer
+while retaining all 13 functional modules and the existing
+financial analysis capabilities.
+
+#### Release Validation
+
+| Metric | Result |
+|---|---:|
+| Regression Tests Passed | 1,427 |
+| Regression Test Failures | 0 |
+| Regression Warnings | 2 |
+| Regression Execution Time | 29.50 seconds |
+| Dashboard Smoke Tests Passed | 14/14 |
+| Production Browser Checks Passed | 6/6 |
+| Healthy FinOps Containers After Deployment | 4/4 |
+
+The two regression warnings are associated with intentional
+invalid-date and invalid-timestamp validation tests.
+
+#### Production Upgrade
+
+The redesigned preview image was promoted to the v1.1.0
+release tag after automated validation.
+
+The production application container was replaced using
+the validated image without rebuilding or pulling it
+during deployment.
+
+The deployment operation completed in approximately
+6.4 seconds.
+
+The following components were preserved:
+
+- Existing production application data volume.
+- Existing production reports volume.
+- Existing Floci container and emulator state.
+- Existing public HTTPS endpoint.
+- Existing reverse proxy and private network configuration.
+- Existing demonstration access credentials.
+
+The production application health endpoint returned
+a successful response after deployment.
+
+#### Production Browser Verification
+
+The following six checks were confirmed successfully:
+
+- Redesigned homepage loads.
+- Grouped sidebar navigation appears.
+- All 13 functional modules are accessible.
+- Executive financial summary displays correctly.
+- Previously saved infrastructure configuration remains accessible.
+- Existing budgets remain accessible.
+
+#### Backup and Rollback
+
+Before deployment, the production application data and
+reports directories were backed up outside the repository.
+
+The SQLite database was backed up using SQLite's online
+backup API and passed an integrity check.
+
+The original v1.0.0 Git release remains available.
+A rollback Docker image was reconstructed from the
+v1.0.0 source and passed all 1,427 regression tests.
+
+The reconstructed image is functionally validated but
+is not asserted to be byte-identical to the original
+production image.
+
+The application backup has not undergone a complete
+restoration test. The separate Floci volume was not
+included because the emulator was not replaced.
+
+#### Validation Scope
+
+The automated regression suite, dashboard smoke tests
+and production browser checks were completed successfully.
+
+Comprehensive post-redesign interactive testing of every
+form, filter, export and mutable workflow remains outside
+the completed validation scope.
+
+### v1.0.0 - Initial Complete Release
+
+Released December 10, 2026.
+
+The initial release includes:
+
+- All 13 functional modules.
+- Integrated executive financial summary.
+- AWS-compatible Floci integration.
+- Persistent application and emulator storage.
+- Automated regression suite.
+- Docker deployment.
+- Authenticated remote demonstration environment.
+- Final academic management report.
+- Original dashboard screenshots.
+
+The original release remains available through the
+v1.0.0 Git tag.
+
+## Dashboard Screenshots
+
+The following screenshots document the redesigned
+v1.1.0 production dashboard.
+
+### Executive Overview
+
+![Executive Overview](screenshots/00_homepage.png)
+
+### Functional Modules
+
+| Module | Screenshot |
+|---|---|
+| 01 - Cloud Service Pricing Explorer | [View screenshot](screenshots/01_pricing_explorer.png) |
+| 02 - Cloud Cost Explorer | [View screenshot](screenshots/02_cost_explorer.png) |
+| 03 - Infrastructure Configuration Builder | [View screenshot](screenshots/03_infrastructure_builder.png) |
+| 04 - Infrastructure Cost Estimator | [View screenshot](screenshots/04_cost_estimator.png) |
+| 05 - Pricing Model Comparison | [View screenshot](screenshots/05_pricing_model_comparison.png) |
+| 06 - Cloud Workload Simulator | [View screenshot](screenshots/06_workload_simulator.png) |
+| 07 - Intelligent Cost Optimization | [View screenshot](screenshots/07_cost_optimization.png) |
+| 08 - Cost Reporting | [View screenshot](screenshots/08_cost_reporting.png) |
+| 09 - Budget Management | [View screenshot](screenshots/09_budget_management.png) |
+| 10 - Resource Utilization | [View screenshot](screenshots/10_resource_utilization.png) |
+| 11 - Cost Allocation and Tagging | [View screenshot](screenshots/11_cost_allocation.png) |
+| 12 - Scaling Cost Analysis | [View screenshot](screenshots/12_scaling_cost_analysis.png) |
+| 13 - Storage and Backup Optimization | [View screenshot](screenshots/13_storage_optimization.png) |
+
+### Optimization Dashboard
+
+![Optimization Dashboard](screenshots/07_cost_optimization.png)
+
+### Cost Reporting Dashboard
+
+![Cost Reporting Dashboard](screenshots/08_cost_reporting.png)
+
+All 14 screenshots are available in the screenshots directory.
