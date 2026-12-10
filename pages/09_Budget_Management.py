@@ -4,6 +4,15 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+from services.ui_theme import (
+    apply_theme,
+    page_header,
+    section_header,
+    style_chart,
+    COLORS,
+    CHART_COLORS,
+)
+
 from services.budget_service import (
     load_budget_assumptions,
     load_reporting_data,
@@ -22,19 +31,18 @@ from services.budget_service import (
 # ---------------------------------------------------------
 
 st.set_page_config(
-    page_title="Cloud Budget Management",
-    page_icon="💰",
+    page_title="Cloud FinOps | Budget Management",
+    page_icon=":material/cloud:",
     layout="wide",
 )
 
-st.title("💰 Cloud Budget Management")
+apply_theme()
 
-st.markdown(
-    """
-    Establish monthly cloud spending budgets, monitor actual
-    expenditure, identify budget threshold violations, and
-    forecast potential end-of-month overruns.
-    """
+page_header(
+    "Budget management",
+    "Manage cloud spending allocations, monitor budget performance "
+    "and forecast potential expenditure overruns.",
+    "Financial Governance / Budget Management",
 )
 
 
@@ -45,12 +53,12 @@ st.markdown(
 assumptions = load_budget_assumptions()
 
 STATUS_COLORS = {
-    "Normal": "#2ca02c",
-    "Warning": "#eab308",
-    "High": "#f97316",
-    "Critical": "#dc2626",
-    "Over Budget": "#991b1b",
-    "Unavailable": "#9ca3af",
+    "Normal": COLORS["success"],
+    "Warning": "#D4A373",
+    "High": COLORS["warning"],
+    "Critical": COLORS["danger"],
+    "Over Budget": "#991B1B",
+    "Unavailable": COLORS["muted"],
 }
 
 STATUS_ORDER = [
@@ -90,7 +98,7 @@ def display_dataframe(dataframe):
 
     st.dataframe(
         dataframe,
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
     )
 
@@ -103,6 +111,7 @@ def download_csv(dataframe, label, filename, key):
         file_name=filename,
         mime="text/csv",
         key=key,
+        width="stretch",
     )
 
 
@@ -145,113 +154,113 @@ if "budget_feedback" in st.session_state:
 # Sidebar
 # ---------------------------------------------------------
 
-st.sidebar.header("Budget Monitoring Settings")
+with st.expander("Monitoring configuration", expanded=False):
 
-data_source = st.sidebar.selectbox(
-    "Billing data source",
-    [
-        "Simulated Billing Data",
-        "Floci Cost Explorer API",
-    ],
-)
+    source_col, retrieval_col = st.columns(2)
 
-if data_source == "Floci Cost Explorer API":
+    with source_col:
+        data_source = st.selectbox(
+            "Billing data source",
+            [
+                "Simulated Billing Data",
+                "Floci Cost Explorer API",
+            ],
+        )
 
-    retrieval_days = st.sidebar.selectbox(
-        "Billing retrieval period",
-        [30, 60, 90, 180],
-        index=2,
-        format_func=lambda value: f"{value} days",
+    with retrieval_col:
+        if data_source == "Floci Cost Explorer API":
+            retrieval_days = st.selectbox(
+                "Billing retrieval period",
+                [30, 60, 90, 180],
+                index=2,
+                format_func=lambda value: f"{value} days",
+            )
+        else:
+            retrieval_days = 180
+            st.caption("Historical dataset: 180 days")
+
+    if st.button(
+        "Refresh billing data",
+        icon=":material/refresh:",
+    ):
+        get_billing_data.clear()
+        st.rerun()
+
+    try:
+        billing_data = get_billing_data(
+            data_source,
+            retrieval_days,
+        )
+    except Exception as error:
+        st.error(f"Unable to retrieve billing data: {error}")
+        st.stop()
+
+    latest_billing_date = (
+        billing_data["Date"].max()
+        if not billing_data.empty
+        else pd.Timestamp.today().normalize()
     )
 
-else:
+    cutoff_col, year_col, month_col, scope_col = st.columns(4)
 
-    retrieval_days = 180
+    with cutoff_col:
+        reporting_date = st.date_input(
+            "Reporting cutoff date",
+            value=latest_billing_date.date(),
+            key=f"budget_cutoff_{data_source}_{retrieval_days}",
+        )
 
-if st.sidebar.button("Refresh Billing Data"):
-
-    get_billing_data.clear()
-
-    st.rerun()
-
-try:
-
-    billing_data = get_billing_data(
-        data_source,
-        retrieval_days,
+    available_years = sorted(
+        set(
+            billing_data["Date"].dt.year.tolist()
+            + [
+                reporting_date.year,
+                reporting_date.year + 1,
+            ]
+        )
     )
 
-except Exception as error:
+    with year_col:
+        selected_year = st.selectbox(
+            "Budget year",
+            available_years,
+            index=available_years.index(reporting_date.year),
+        )
 
-    st.error(f"Unable to retrieve billing data: {error}")
+    month_names = {
+        1: "January",
+        2: "February",
+        3: "March",
+        4: "April",
+        5: "May",
+        6: "June",
+        7: "July",
+        8: "August",
+        9: "September",
+        10: "October",
+        11: "November",
+        12: "December",
+    }
 
-    st.stop()
+    with month_col:
+        selected_month = st.selectbox(
+            "Budget month",
+            list(month_names.keys()),
+            index=reporting_date.month - 1,
+            format_func=lambda value: month_names[value],
+        )
 
-latest_billing_date = (
-    billing_data["Date"].max()
-    if not billing_data.empty
-    else pd.Timestamp.today().normalize()
-)
+    with scope_col:
+        selected_scope = st.selectbox(
+            "Budget scope",
+            ["Department", "Organization"],
+        )
 
-reporting_date = st.sidebar.date_input(
-    "Reporting cutoff date",
-    value=latest_billing_date.date(),
-    key=f"budget_cutoff_{data_source}_{retrieval_days}",
-)
-
-available_years = sorted(
-    set(
-        billing_data["Date"].dt.year.tolist()
-        + [
-            reporting_date.year,
-            reporting_date.year + 1,
-        ]
+    st.caption(
+        f"Latest billing date: "
+        f"{latest_billing_date.strftime('%Y-%m-%d')} "
+        "· Currency: USD"
     )
-)
-
-selected_year = st.sidebar.selectbox(
-    "Budget year",
-    available_years,
-    index=available_years.index(reporting_date.year),
-)
-
-month_names = {
-    1: "January",
-    2: "February",
-    3: "March",
-    4: "April",
-    5: "May",
-    6: "June",
-    7: "July",
-    8: "August",
-    9: "September",
-    10: "October",
-    11: "November",
-    12: "December",
-}
-
-selected_month = st.sidebar.selectbox(
-    "Budget month",
-    list(month_names.keys()),
-    index=reporting_date.month - 1,
-    format_func=lambda value: month_names[value],
-)
-
-selected_scope = st.sidebar.selectbox(
-    "Budget scope",
-    ["Department", "Organization"],
-)
-
-st.sidebar.divider()
-
-st.sidebar.caption(
-    f"Latest billing date: "
-    f"{latest_billing_date.strftime('%Y-%m-%d')}"
-)
-
-st.sidebar.caption(
-    "All financial amounts are expressed in USD."
-)
 
 
 # ---------------------------------------------------------
@@ -326,7 +335,7 @@ st.caption(
     f"Reporting period: "
     f"{month_names[selected_month]} {selected_year} | "
     f"Cutoff: {reporting_date} | "
-    f"Source: {data_source}"
+    f"Scope: {selected_scope} | Source: {data_source}"
 )
 
 if data_source == "Floci Cost Explorer API":
@@ -337,7 +346,7 @@ if data_source == "Floci Cost Explorer API":
         "will be unavailable when matching records do not exist."
     )
 
-st.info(
+st.caption(
     "Organization-wide and departmental budgets are evaluated "
     "separately to prevent double-counting. Departmental totals "
     "include only departments with configured budgets."
@@ -354,10 +363,10 @@ st.info(
     alerts_tab,
     exports_tab,
 ) = st.tabs([
-    "Budget Overview",
-    "Budget Management",
-    "Alerts and Forecasts",
-    "Data and Exports",
+    "Overview",
+    "Manage budgets",
+    "Alerts & forecasts",
+    "Exports & methodology",
 ])
 
 
@@ -367,13 +376,13 @@ st.info(
 
 with overview_tab:
 
-    st.header("Budget Executive Summary")
+    section_header("Budget overview")
 
     if summary["budget_count"] == 0:
 
         st.warning(
             f"No {selected_scope.lower()} budgets are configured. "
-            "Use the Budget Management tab to create budgets."
+            "Use the Manage budgets tab to create budgets."
         )
 
     else:
@@ -381,64 +390,65 @@ with overview_tab:
         col1, col2, col3, col4 = st.columns(4)
 
         col1.metric(
-            "Monthly Allocation",
+            "Monthly allocation",
             format_currency(
                 summary["total_monthly_allocation"]
             ),
         )
 
         col2.metric(
-            "Actual Spending",
+            "Actual spending",
             format_currency(
                 summary["total_actual_spending"]
             ),
         )
 
         col3.metric(
-            "Remaining Budget",
+            "Remaining budget",
             format_currency(
                 summary["total_remaining_budget"]
             ),
         )
 
         col4.metric(
-            "Actual Utilization",
+            "Actual utilization",
             format_percentage(
                 summary["aggregate_utilization_percentage"]
             ),
         )
 
-        col1, col2, col3, col4 = st.columns(4)
+        with st.expander("Additional financial metrics"):
+            col1, col2, col3, col4 = st.columns(4)
 
-        col1.metric(
-            "Projected Spending",
-            format_currency(
-                summary["total_projected_spending"]
-            ),
-        )
+            col1.metric(
+                "Projected spending",
+                format_currency(
+                    summary["total_projected_spending"]
+                ),
+            )
 
-        col2.metric(
-            "Projected Utilization",
-            format_percentage(
-                summary["projected_utilization_percentage"]
-            ),
-        )
+            col2.metric(
+                "Projected utilization",
+                format_percentage(
+                    summary["projected_utilization_percentage"]
+                ),
+            )
 
-        col3.metric(
-            "Projected Net Overrun",
-            format_currency(
-                summary["net_projected_overrun"]
-            ),
-        )
+            col3.metric(
+                "Projected net overrun",
+                format_currency(
+                    summary["net_projected_overrun"]
+                ),
+            )
 
-        col4.metric(
-            "Budgets Monitored",
-            summary["budget_count"],
-        )
+            col4.metric(
+                "Budgets monitored",
+                summary["budget_count"],
+            )
 
         st.divider()
 
-        st.subheader("Aggregate Budget Status")
+        section_header("Aggregate budget status")
 
         status_col1, status_col2 = st.columns(2)
 
@@ -501,7 +511,7 @@ with overview_tab:
 
         st.divider()
 
-        st.subheader("Budget and Spending Comparison")
+        section_header("Budget and spending comparison")
 
         comparison = scope_details[[
             "Budget Name",
@@ -530,24 +540,25 @@ with overview_tab:
             color="Cost Category",
             barmode="group",
             color_discrete_map={
-                "Monthly Budget (USD)": "#2563eb",
-                "Actual Spending (USD)": "#16a34a",
-                "Projected Monthly Spending (USD)": "#f97316",
+                "Monthly Budget (USD)": COLORS["primary"],
+                "Actual Spending (USD)": COLORS["success"],
+                "Projected Monthly Spending (USD)": "#D4A373",
             },
         )
 
         figure.update_layout(
             xaxis_title="Budget",
             yaxis_title="Monthly Cost (USD)",
-            legend_title="Cost Category",
+            legend_title_text="",
         )
 
         st.plotly_chart(
-            figure,
-            use_container_width=True,
+            style_chart(figure, height=380),
+            width="stretch",
+            theme=None,
         )
 
-        st.subheader("Budget Utilization by Allocation")
+        section_header("Budget utilization by allocation")
 
         utilization_data = scope_details.dropna(
             subset=["Budget Utilization (%)"]
@@ -575,11 +586,15 @@ with overview_tab:
                     x=threshold,
                     line_dash="dash",
                     annotation_text=f"{threshold}%",
+                    annotation_position="top right",
+                    annotation_font_size=10,
+                    line_color=COLORS["muted"],
                 )
 
             st.plotly_chart(
-                figure,
-                use_container_width=True,
+                style_chart(figure, height=380),
+                width="stretch",
+                theme=None,
             )
 
         else:
@@ -588,7 +603,7 @@ with overview_tab:
                 "No actual utilization data is available."
             )
 
-        st.subheader("Budget Status Distribution")
+        section_header("Budget status distribution")
 
         status_counts = (
             scope_details["Status"]
@@ -607,11 +622,12 @@ with overview_tab:
         )
 
         st.plotly_chart(
-            figure,
-            use_container_width=True,
+            style_chart(figure, height=380),
+            width="stretch",
+            theme=None,
         )
 
-        st.subheader("Budget Performance Details")
+        section_header("Budget performance details")
 
         display_dataframe(
             scope_details[[
@@ -633,14 +649,14 @@ with overview_tab:
 
 with management_tab:
 
-    st.header("Manage Cloud Budgets")
+    section_header("Budget administration")
 
     st.caption(
         "Budget definitions are recurring monthly allocations "
         "stored persistently in SQLite."
     )
 
-    st.subheader("Default Departmental Budgets")
+    section_header("Default departmental budgets")
 
     default_budget_table = pd.DataFrame(
         assumptions["department_budgets"]
@@ -651,7 +667,7 @@ with management_tab:
 
     display_dataframe(default_budget_table)
 
-    if st.button("Provision Missing Default Budgets"):
+    if st.button("Provision missing default budgets"):
 
         try:
 
@@ -671,7 +687,7 @@ with management_tab:
 
     st.divider()
 
-    st.subheader("Create a New Budget")
+    section_header("Create budget")
 
     create_scope = st.selectbox(
         "New budget scope",
@@ -706,7 +722,8 @@ with management_tab:
         )
 
         submitted = st.form_submit_button(
-            "Create Budget"
+            "Create budget",
+            type="primary",
         )
 
         if submitted:
@@ -740,7 +757,7 @@ with management_tab:
 
     st.divider()
 
-    st.subheader("Saved Budgets")
+    section_header("Saved budgets")
 
     if not saved_budgets:
 
@@ -786,7 +803,7 @@ with management_tab:
             selected_budget_id
         ]
 
-        st.subheader("Edit Budget")
+        section_header("Edit budget")
 
         edit_scope = st.selectbox(
             "Budget scope",
@@ -842,7 +859,8 @@ with management_tab:
             )
 
             update_submitted = st.form_submit_button(
-                "Save Budget Changes"
+                "Save changes",
+                type="primary",
             )
 
             if update_submitted:
@@ -881,7 +899,7 @@ with management_tab:
 
                     st.error(str(error))
 
-        with st.popover("Delete Selected Budget"):
+        with st.popover("Delete budget"):
 
             st.warning(
                 f"Delete '{selected_budget['name']}'? "
@@ -889,7 +907,7 @@ with management_tab:
             )
 
             if st.button(
-                "Confirm Budget Deletion",
+                "Confirm deletion",
                 key=f"delete_budget_{selected_budget_id}",
             ):
 
@@ -912,31 +930,31 @@ with management_tab:
 
 with alerts_tab:
 
-    st.header("Budget Alerts and Spending Forecasts")
+    section_header("Budget alerts and spending forecasts")
 
     col1, col2, col3, col4 = st.columns(4)
 
     col1.metric(
-        "Active Alerts",
+        "Active alerts",
         len(scope_alerts),
     )
 
     col2.metric(
-        "Currently Over Budget",
+        "Currently over budget",
         summary["over_budget_count"],
     )
 
     col3.metric(
-        "Projected Overruns",
+        "Projected overruns",
         summary["projected_overrun_count"],
     )
 
     col4.metric(
-        "Available Forecasts",
+        "Available forecasts",
         summary["forecast_available_count"],
     )
 
-    st.subheader("Budget Thresholds")
+    section_header("Budget thresholds")
 
     threshold_table = pd.DataFrame([
         {
@@ -963,7 +981,7 @@ with alerts_tab:
 
     display_dataframe(threshold_table)
 
-    st.subheader("Active Budget Alerts")
+    section_header("Active budget alerts")
 
     if scope_alerts.empty:
 
@@ -992,14 +1010,14 @@ with alerts_tab:
                 )
 
                 col2.metric(
-                    "Actual Spending",
+                    "Actual spending",
                     format_currency(
                         alert["Actual Spending (USD)"]
                     ),
                 )
 
                 col3.metric(
-                    "Projected Spending",
+                    "Projected spending",
                     format_currency(
                         alert["Projected Monthly Spending (USD)"]
                     ),
@@ -1053,7 +1071,7 @@ with alerts_tab:
 
     st.divider()
 
-    st.subheader("Projected Budget Overruns")
+    section_header("Projected budget overruns")
 
     projected_overruns = scope_details[
         scope_details["Projected Overrun (USD)"] > 0
@@ -1068,12 +1086,13 @@ with alerts_tab:
             x="Projected Overrun (USD)",
             y="Budget Name",
             orientation="h",
-            color_discrete_sequence=["#dc2626"],
+            color_discrete_sequence=[COLORS["danger"]],
         )
 
         st.plotly_chart(
-            figure,
-            use_container_width=True,
+            style_chart(figure, height=380),
+            width="stretch",
+            theme=None,
         )
 
     else:
@@ -1083,7 +1102,7 @@ with alerts_tab:
             "from the available forecasts."
         )
 
-    st.subheader("Forecast Details")
+    section_header("Forecast details")
 
     display_dataframe(
         scope_details[[
@@ -1101,7 +1120,7 @@ with alerts_tab:
         ]].round(2)
     )
 
-    with st.expander("Forecast Methodology"):
+    with st.expander("Forecast methodology"):
 
         st.markdown(
             """
@@ -1134,9 +1153,9 @@ with alerts_tab:
 
 with exports_tab:
 
-    st.header("Budget Data and Exports")
+    section_header("Budget data and exports")
 
-    st.subheader("Detailed Budget Monitoring Records")
+    section_header("Detailed budget monitoring records")
 
     display_dataframe(
         scope_details.round(2)
@@ -1149,7 +1168,7 @@ with exports_tab:
         "download_budget_monitoring",
     )
 
-    st.subheader("Aggregate Financial Summary")
+    section_header("Aggregate financial summary")
 
     summary_export = pd.DataFrame([{
         key: value
@@ -1157,12 +1176,18 @@ with exports_tab:
         if key != "warnings"
     }])
 
-    display_dataframe(
-        summary_export.T.reset_index().rename(columns={
+    summary_display = summary_export.T.reset_index().rename(
+        columns={
             "index": "Metric",
             0: "Value",
-        })
+        }
     )
+
+    summary_display["Value"] = (
+        summary_display["Value"].astype(str)
+    )
+
+    display_dataframe(summary_display)
 
     download_csv(
         summary_export,
@@ -1171,7 +1196,7 @@ with exports_tab:
         "download_budget_summary",
     )
 
-    st.subheader("Budget Alerts")
+    section_header("Budget alerts")
 
     display_dataframe(
         scope_alerts.round(2)
@@ -1184,7 +1209,7 @@ with exports_tab:
         "download_budget_alerts",
     )
 
-    st.subheader("Saved Budget Definitions")
+    section_header("Saved budget definitions")
 
     if saved_budgets:
 
@@ -1199,7 +1224,7 @@ with exports_tab:
 
         st.info("No saved budget definitions to export.")
 
-    st.subheader("Data Sources and Limitations")
+    section_header("Data sources and limitations")
 
     st.write(
         "**Billing source:**",
@@ -1245,12 +1270,18 @@ with exports_tab:
 
     if report["warnings"]:
 
-        with st.expander("Billing Coverage Warnings"):
+        with st.expander("Billing coverage warnings"):
 
             for warning in report["warnings"]:
 
                 st.warning(warning)
 
-    with st.expander("Budget Assumptions"):
+    with st.expander("Budget assumptions"):
 
         st.json(assumptions)
+
+st.divider()
+
+st.caption(
+    "Cloud FinOps · Budget management · USD"
+)

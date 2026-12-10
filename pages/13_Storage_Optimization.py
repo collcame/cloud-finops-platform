@@ -1,4 +1,13 @@
 import streamlit as st
+
+from services.ui_theme import (
+    apply_theme,
+    page_header,
+    section_header,
+    style_chart,
+    COLORS,
+    CHART_COLORS,
+)
 import pandas as pd
 import plotly.express as px
 
@@ -16,20 +25,19 @@ from services.storage_service import (
 # ---------------------------------------------------------
 
 st.set_page_config(
-    page_title="Storage and Backup Optimization",
-    page_icon="🗄️",
-    layout="wide"
+    page_title="Cloud FinOps | Storage Optimization",
+    page_icon=":material/cloud:",
+    layout="wide",
 )
 
-st.title("🗄️ Storage Lifecycle and Backup Optimization")
+apply_theme()
 
-st.markdown(
-    """
-    Analyze storage consumption, evaluate lifecycle policies,
-    optimize backup retention and identify cost-saving
-    opportunities while preserving modeled access and
-    recovery requirements.
-    """
+page_header(
+    "Storage optimization",
+    "Optimize object storage lifecycle policies and backup "
+    "retention while maintaining modeled access and "
+    "recovery requirements.",
+    "Infrastructure Optimization / Storage Optimization",
 )
 
 
@@ -173,8 +181,8 @@ def cost_comparison_chart(
         barmode="group",
         title=title,
         color_discrete_map={
-            "Current Cost": "#64748b",
-            "Optimized Cost": "#16a34a"
+            "Current Cost": "#94A3B8",
+            "Optimized Cost": COLORS["success"]
         }
     )
 
@@ -184,8 +192,9 @@ def cost_comparison_chart(
     )
 
     st.plotly_chart(
-        figure,
-        width="stretch"
+        style_chart(figure, height=380),
+        width="stretch",
+        theme=None,
     )
 
 
@@ -193,66 +202,58 @@ def cost_comparison_chart(
 # Sidebar
 # ---------------------------------------------------------
 
-st.sidebar.header("Storage Optimization")
-
-st.sidebar.caption(
-    "Analyze lifecycle and backup policies using "
-    "the demonstration inventory."
+st.caption(
+    "Synthetic storage and backup inventory · "
+    "Cached Floci S3 pricing and illustrative assumptions · "
+    "Production recovery validation required"
 )
 
-st.sidebar.metric(
-    "Resources",
-    report["total_resource_count"]
-)
+with st.expander("Analysis configuration", expanded=False):
 
-st.sidebar.metric(
-    "Candidate Policies",
-    report["candidate_policy_count"]
-)
+    col1, col2, col3 = st.columns(3)
 
-st.sidebar.metric(
-    "Currency",
-    report["currency"]
-)
+    col1.metric(
+        "Resources",
+        report["total_resource_count"],
+    )
 
-if st.sidebar.button(
-    "Refresh Optimization Analysis",
-    width="stretch"
-):
+    col2.metric(
+        "Candidate policies",
+        report["candidate_policy_count"],
+    )
 
-    load_report.clear()
+    col3.metric(
+        "Currency",
+        report["currency"],
+    )
 
-    st.rerun()
+    st.caption(
+        f"Data source: {report['data_source']}"
+    )
 
+    st.caption(
+        "Pricing source: Cached Floci S3 pricing and "
+        "illustrative storage and backup pricing assumptions."
+    )
 
-st.sidebar.divider()
+    if st.button(
+        "Refresh optimization analysis",
+        width="stretch",
+        type="primary",
+    ):
 
-st.sidebar.markdown("**Data source**")
+        load_report.clear()
+        st.rerun()
 
-st.sidebar.caption(report["data_source"])
+    st.info(
+        "All policies are simulated. "
+        "No AWS resources are modified."
+    )
 
-st.sidebar.markdown("**Pricing source**")
-
-st.sidebar.caption(
-    "Cached Floci S3 pricing and illustrative "
-    "storage and backup pricing assumptions."
-)
-
-st.sidebar.warning(
-    "All policies are simulated. No AWS resources "
-    "are modified."
-)
-
-
-# ---------------------------------------------------------
-# Data Source Disclosure
-# ---------------------------------------------------------
-
-st.info(
-    "This module uses synthetic storage and backup "
-    "inventory data. Financial estimates combine "
-    "cached Floci pricing with illustrative assumptions. "
-    "Recovery performance requires production validation."
+st.caption(
+    f"Resources evaluated: {report['total_resource_count']} | "
+    f"Candidate policies: {report['candidate_policy_count']} | "
+    f"Currency: {report['currency']}"
 )
 
 
@@ -269,12 +270,12 @@ st.info(
     exports_tab
 
 ) = st.tabs([
-    "Executive Overview",
-    "Storage Lifecycle Analysis",
-    "Backup Optimization",
-    "Optimization Recommendations",
-    "Financial Analysis",
-    "Data and Exports"
+    "Overview",
+    "Storage lifecycle",
+    "Backup optimization",
+    "Recommendations",
+    "Financial analysis",
+    "Exports & methodology"
 ])
 
 
@@ -284,7 +285,7 @@ st.info(
 
 with overview_tab:
 
-    st.header("Executive Overview")
+    section_header("Storage optimization overview")
 
     st.caption(
         "Consolidated financial and operational impact "
@@ -294,51 +295,51 @@ with overview_tab:
     col1, col2, col3, col4 = st.columns(4)
 
     col1.metric(
-        "Current Monthly Cost",
+        "Current monthly cost",
         money(report["current_monthly_cost"])
     )
 
     col2.metric(
-        "Optimized Monthly Cost",
-        money(report["optimized_monthly_cost"]),
-        delta=money(-report["monthly_savings"]),
-        delta_color="inverse"
+        "Optimized monthly cost",
+        money(report["optimized_monthly_cost"])
     )
 
     col3.metric(
-        "Monthly Savings",
+        "Monthly savings",
         money(report["monthly_savings"])
     )
 
     col4.metric(
-        "Cost Reduction",
+        "Cost reduction",
         percentage(report["savings_percentage"])
     )
 
-    col1, col2, col3, col4 = st.columns(4)
+    with st.expander("Additional financial metrics"):
 
-    col1.metric(
-        "Annual Recurring Savings",
-        money(report["annual_savings"])
-    )
+        col1, col2, col3, col4 = st.columns(4)
 
-    col2.metric(
-        "First-Year Modeled Net Savings",
-        money(report["first_year_net_savings"])
-    )
-
-    col3.metric(
-        "Resources Optimized",
-        (
-            f"{report['optimized_resource_count']}"
-            f"/{report['total_resource_count']}"
+        col1.metric(
+            "Annual recurring savings",
+            money(report["annual_savings"])
         )
-    )
 
-    col4.metric(
-        "One-Time Transition Costs",
-        money(report["transition_cost"])
-    )
+        col2.metric(
+            "First-year modeled net savings",
+            money(report["first_year_net_savings"])
+        )
+
+        col3.metric(
+            "Resources optimized",
+            (
+                f"{report['optimized_resource_count']}"
+                f"/{report['total_resource_count']}"
+            )
+        )
+
+        col4.metric(
+            "One-time transition costs",
+            money(report["transition_cost"])
+        )
 
     if report["requirements_satisfied"]:
 
@@ -363,14 +364,14 @@ with overview_tab:
 
     st.divider()
 
-    st.subheader("Financial Impact by Component")
+    section_header("Financial impact by component")
 
     cost_comparison_chart(
         report["component_summary"],
         category="Component",
         current_column="Current Monthly Cost (USD)",
         optimized_column="Optimized Monthly Cost (USD)",
-        title="Current vs Optimized Monthly Costs"
+        title="Current vs optimized monthly costs"
     )
 
     display_table(
@@ -379,58 +380,59 @@ with overview_tab:
 
     st.divider()
 
-    st.subheader("Storage and Backup Inventory")
+    with st.expander("Storage and backup inventory"):
+
+
+        col1, col2, col3 = st.columns(3)
+
+        col1.metric(
+            "S3 storage resources",
+            summary["storage_resource_count"]
+        )
+
+        col2.metric(
+            "Backup resources",
+            summary["backup_resource_count"]
+        )
+
+        col3.metric(
+            "Candidate policies evaluated",
+            report["candidate_policy_count"]
+        )
+
+        col1, col2, col3 = st.columns(3)
+
+        col1.metric(
+            "Total S3 storage",
+            f"{number(summary['total_storage_gb'])} GB"
+        )
+
+        col2.metric(
+            "Stored objects",
+            number(summary["total_object_count"])
+        )
+
+        col3.metric(
+            "Protected backup data",
+            f"{number(summary['total_protected_data_gb'])} GB"
+        )
+
+    section_header("Operational impact")
 
     col1, col2, col3 = st.columns(3)
 
     col1.metric(
-        "S3 Storage Resources",
-        summary["storage_resource_count"]
-    )
-
-    col2.metric(
-        "Backup Resources",
-        summary["backup_resource_count"]
-    )
-
-    col3.metric(
-        "Candidate Policies Evaluated",
-        report["candidate_policy_count"]
-    )
-
-    col1, col2, col3 = st.columns(3)
-
-    col1.metric(
-        "Total S3 Storage",
-        f"{number(summary['total_storage_gb'])} GB"
-    )
-
-    col2.metric(
-        "Stored Objects",
-        number(summary["total_object_count"])
-    )
-
-    col3.metric(
-        "Protected Backup Data",
-        f"{number(summary['total_protected_data_gb'])} GB"
-    )
-
-    st.subheader("Operational Impact")
-
-    col1, col2, col3 = st.columns(3)
-
-    col1.metric(
-        "S3 Storage Transitioned",
+        "S3 storage transitioned",
         f"{number(report['storage_transitioned_gb'])} GB"
     )
 
     col2.metric(
-        "Backup Storage Reduction",
+        "Backup storage reduction",
         f"{number(report['backup_storage_reduction_gb'])} GB"
     )
 
     col3.metric(
-        "Cold Backup Storage",
+        "Cold backup storage",
         (
             f"{number(report['optimized_cold_backup_storage_gb'])}"
             " GB"
@@ -440,14 +442,14 @@ with overview_tab:
     col1, col2 = st.columns(2)
 
     col1.metric(
-        "Storage Access Compliance",
+        "Storage access compliance",
         percentage(
             report["storage_access_compliance_percentage"]
         )
     )
 
     col2.metric(
-        "Modeled Backup Recovery Compliance",
+        "Modeled backup recovery compliance",
         percentage(
             report["backup_recovery_compliance_percentage"]
         )
@@ -455,7 +457,7 @@ with overview_tab:
 
     st.divider()
 
-    st.subheader("Highest-Value Optimization Opportunities")
+    section_header("Highest-value optimization opportunities")
 
     top_recommendations = report[
         "selected_recommendations"
@@ -470,8 +472,9 @@ with overview_tab:
             x="Monthly Savings (USD)",
             y="Resource Name",
             color="Component",
+            color_discrete_sequence=CHART_COLORS,
             orientation="h",
-            title="Top Five Monthly Savings Opportunities"
+            title="Top five monthly savings opportunities"
         )
 
         figure.update_layout(
@@ -480,8 +483,9 @@ with overview_tab:
         )
 
         st.plotly_chart(
-            figure,
-            width="stretch"
+            style_chart(figure, height=380),
+            width="stretch",
+            theme=None,
         )
 
 
@@ -491,9 +495,9 @@ with overview_tab:
 
 with lifecycle_tab:
 
-    st.header("Storage Lifecycle Analysis")
+    section_header("Storage lifecycle analysis")
 
-    st.markdown(
+    st.caption(
         """
         Compare storage classes and lifecycle policies
         using object age, retrieval activity, retention
@@ -505,43 +509,43 @@ with lifecycle_tab:
     col1, col2, col3, col4 = st.columns(4)
 
     col1.metric(
-        "Current Monthly Cost",
+        "Current monthly cost",
         money(lifecycle["current_monthly_cost"])
     )
 
     col2.metric(
-        "Optimized Monthly Cost",
+        "Optimized monthly cost",
         money(lifecycle["optimized_monthly_cost"])
     )
 
     col3.metric(
-        "Monthly Savings",
+        "Monthly savings",
         money(lifecycle["monthly_savings"])
     )
 
     col4.metric(
-        "Cost Reduction",
+        "Cost reduction",
         percentage(lifecycle["savings_percentage"])
     )
 
     col1, col2, col3 = st.columns(3)
 
     col1.metric(
-        "Transitioned Storage",
+        "Transitioned storage",
         f"{number(lifecycle['transitioned_storage_gb'])} GB"
     )
 
     col2.metric(
-        "Transition Costs",
+        "Transition costs",
         money(lifecycle["transition_cost"])
     )
 
     col3.metric(
-        "First-Year Net Savings",
+        "First-year net savings",
         money(lifecycle["first_year_net_savings"])
     )
 
-    st.subheader("Storage Class Pricing")
+    section_header("Storage class pricing")
 
     storage_class_records = []
 
@@ -586,7 +590,7 @@ with lifecycle_tab:
 
     st.divider()
 
-    st.subheader("Resource-Level Lifecycle Analysis")
+    section_header("Resource-level lifecycle analysis")
 
     storage_options = {
         resource["resource_id"]: resource
@@ -621,17 +625,17 @@ with lifecycle_tab:
     col1, col2, col3, col4 = st.columns(4)
 
     col1.metric(
-        "Storage Volume",
+        "Storage volume",
         f"{number(storage_resource['storage_gb'])} GB"
     )
 
     col2.metric(
-        "Object Count",
+        "Object count",
         number(storage_resource["object_count"])
     )
 
     col3.metric(
-        "Monthly Retrieval",
+        "Monthly retrieval",
         (
             f"{number(storage_resource['monthly_retrieval_gb'])}"
             " GB"
@@ -639,7 +643,7 @@ with lifecycle_tab:
     )
 
     col4.metric(
-        "Required Retention",
+        "Required retention",
         (
             f"{storage_resource['required_retention_days']}"
             " days"
@@ -681,28 +685,29 @@ with lifecycle_tab:
         x="Policy",
         y="Proposed Monthly Cost (USD)",
         color="Selected",
-        title="Monthly Cost by Lifecycle Policy",
+        title="Monthly cost by lifecycle policy",
         color_discrete_map={
-            True: "#16a34a",
-            False: "#64748b"
+            True: COLORS["success"],
+            False: "#94A3B8"
         }
     )
 
     figure.update_layout(
         xaxis_title=None,
-        legend_title_text="Selected Policy"
+        legend_title_text="Selected policy"
     )
 
     st.plotly_chart(
-        figure,
-        width="stretch"
+        style_chart(figure, height=380),
+        width="stretch",
+        theme=None,
     )
 
     display_table(comparison_table)
 
     st.divider()
 
-    st.subheader("Interactive Lifecycle Policy Simulator")
+    section_header("Interactive lifecycle policy simulator")
 
     policy_names = list(
         get_lifecycle_policies(assumptions)
@@ -726,22 +731,22 @@ with lifecycle_tab:
     col1, col2, col3, col4 = st.columns(4)
 
     col1.metric(
-        "Proposed Monthly Cost",
+        "Proposed monthly cost",
         money(simulation["proposed_monthly_cost"])
     )
 
     col2.metric(
-        "Monthly Savings",
+        "Monthly savings",
         money(simulation["monthly_savings"])
     )
 
     col3.metric(
-        "Transition Cost",
+        "Transition cost",
         money(simulation["transition_cost"])
     )
 
     col4.metric(
-        "First-Year Net Savings",
+        "First-year net savings",
         money(simulation["first_year_net_savings"])
     )
 
@@ -772,7 +777,7 @@ with lifecycle_tab:
             f"{simulation['payback_months']:.2f} months."
         )
 
-    st.subheader("Object Age Cohort Analysis")
+    section_header("Object age cohort analysis")
 
     cohort_table = simulation[
         "cohort_results"
@@ -783,7 +788,8 @@ with lifecycle_tab:
         x="minimum_age_days",
         y="storage_gb",
         color="applied_storage_class",
-        title="Proposed Storage Distribution by Object Age",
+        color_discrete_sequence=CHART_COLORS,
+        title="Proposed storage distribution by object age",
         labels={
             "minimum_age_days": "Minimum Object Age (Days)",
             "storage_gb": "Storage (GB)",
@@ -792,8 +798,9 @@ with lifecycle_tab:
     )
 
     st.plotly_chart(
-        figure,
-        width="stretch"
+        style_chart(figure, height=380),
+        width="stretch",
+        theme=None,
     )
 
     display_table(
@@ -831,7 +838,7 @@ with lifecycle_tab:
 
     st.divider()
 
-    st.subheader("All Selected Lifecycle Policies")
+    section_header("All selected lifecycle policies")
 
     display_table(
         lifecycle["selected_policies"]
@@ -844,9 +851,9 @@ with lifecycle_tab:
 
 with backup_tab:
 
-    st.header("Backup Optimization")
+    section_header("Backup optimization")
 
-    st.markdown(
+    st.caption(
         """
         Evaluate incremental backup storage, retention,
         backup frequency, warm and cold storage costs,
@@ -858,39 +865,39 @@ with backup_tab:
     col1, col2, col3, col4 = st.columns(4)
 
     col1.metric(
-        "Current Monthly Cost",
+        "Current monthly cost",
         money(backup["current_monthly_cost"])
     )
 
     col2.metric(
-        "Optimized Monthly Cost",
+        "Optimized monthly cost",
         money(backup["optimized_monthly_cost"])
     )
 
     col3.metric(
-        "Monthly Savings",
+        "Monthly savings",
         money(backup["monthly_savings"])
     )
 
     col4.metric(
-        "Cost Reduction",
+        "Cost reduction",
         percentage(backup["savings_percentage"])
     )
 
     col1, col2, col3 = st.columns(3)
 
     col1.metric(
-        "Current Backup Storage",
+        "Current backup storage",
         f"{number(backup['current_backup_storage_gb'])} GB"
     )
 
     col2.metric(
-        "Optimized Backup Storage",
+        "Optimized backup storage",
         f"{number(backup['optimized_backup_storage_gb'])} GB"
     )
 
     col3.metric(
-        "Storage Reduction",
+        "Storage reduction",
         f"{number(backup['storage_reduction_gb'])} GB"
     )
 
@@ -937,21 +944,22 @@ with backup_tab:
         y="Storage (GB)",
         color="Storage Tier",
         barmode="stack",
-        title="Current vs Optimized Backup Storage",
+        title="Current vs optimized backup storage",
         color_discrete_map={
-            "Warm": "#f59e0b",
-            "Cold": "#2563eb"
+            "Warm": "#D4A373",
+            "Cold": COLORS["primary"]
         }
     )
 
     st.plotly_chart(
-        figure,
-        width="stretch"
+        style_chart(figure, height=380),
+        width="stretch",
+        theme=None,
     )
 
     st.divider()
 
-    st.subheader("Resource-Level Backup Analysis")
+    section_header("Resource-level backup analysis")
 
     backup_options = {
         resource["resource_id"]: resource
@@ -986,12 +994,12 @@ with backup_tab:
     col1, col2, col3, col4 = st.columns(4)
 
     col1.metric(
-        "Protected Data",
+        "Protected data",
         f"{number(backup_resource['protected_data_gb'])} GB"
     )
 
     col2.metric(
-        "Required Retention",
+        "Required retention",
         f"{backup_resource['required_retention_days']} days"
     )
 
@@ -1028,21 +1036,22 @@ with backup_tab:
         x="Policy",
         y="Proposed Monthly Cost (USD)",
         color="Selected",
-        title="Monthly Cost by Backup Policy",
+        title="Monthly cost by backup policy",
         color_discrete_map={
-            True: "#16a34a",
-            False: "#64748b"
+            True: COLORS["success"],
+            False: "#94A3B8"
         }
     )
 
     figure.update_layout(
         xaxis_title=None,
-        legend_title_text="Selected Policy"
+        legend_title_text="Selected policy"
     )
 
     st.plotly_chart(
-        figure,
-        width="stretch"
+        style_chart(figure, height=380),
+        width="stretch",
+        theme=None,
     )
 
     display_table(
@@ -1051,7 +1060,7 @@ with backup_tab:
 
     st.divider()
 
-    st.subheader("Interactive Backup Policy Simulator")
+    section_header("Interactive backup policy simulator")
 
     st.caption(
         "Change the proposed retention, backup interval "
@@ -1112,8 +1121,9 @@ with backup_tab:
         )
 
         st.form_submit_button(
-            "Evaluate Backup Policy",
-            width="stretch"
+            "Evaluate backup policy",
+            width="stretch",
+            type="primary"
         )
 
     custom_policy = {
@@ -1148,17 +1158,17 @@ with backup_tab:
         col1, col2, col3, col4 = st.columns(4)
 
         col1.metric(
-            "Proposed Monthly Cost",
+            "Proposed monthly cost",
             money(custom_result["proposed_monthly_cost"])
         )
 
         col2.metric(
-            "Monthly Savings",
+            "Monthly savings",
             money(custom_result["monthly_savings"])
         )
 
         col3.metric(
-            "Proposed Backup Storage",
+            "Proposed backup storage",
             (
                 f"{number(custom_result['proposed_backup_storage_gb'])}"
                 " GB"
@@ -1166,7 +1176,7 @@ with backup_tab:
         )
 
         col4.metric(
-            "Estimated Recovery Points",
+            "Estimated recovery points",
             number(
                 custom_result["proposed_recovery_points"]
             )
@@ -1289,7 +1299,7 @@ with backup_tab:
 
     st.divider()
 
-    st.subheader("All Selected Backup Policies")
+    section_header("All selected backup policies")
 
     display_table(
         backup["selected_policies"]
@@ -1302,26 +1312,26 @@ with backup_tab:
 
 with recommendations_tab:
 
-    st.header("Optimization Recommendations")
+    section_header("Optimization recommendations")
 
     col1, col2, col3 = st.columns(3)
 
     col1.metric(
-        "Recommended Optimizations",
+        "Recommended optimizations",
         report["optimized_resource_count"]
     )
 
     col2.metric(
-        "Unchanged Resources",
+        "Unchanged resources",
         report["unchanged_resource_count"]
     )
 
     col3.metric(
-        "Manual Remediation Required",
+        "Manual remediation required",
         report["manual_remediation_count"]
     )
 
-    st.markdown(
+    st.caption(
         """
         Recommendations are ranked by monthly savings.
         Only one selected policy is included per resource
@@ -1382,7 +1392,7 @@ with recommendations_tab:
         ]
 
     st.metric(
-        "Filtered Monthly Savings",
+        "Filtered monthly savings",
         money(
             filtered["Monthly Savings (USD)"].sum()
         )
@@ -1399,8 +1409,9 @@ with recommendations_tab:
             x="Monthly Savings (USD)",
             y="Resource Name",
             color="Component",
+            color_discrete_sequence=CHART_COLORS,
             orientation="h",
-            title="Savings by Selected Resource Policy"
+            title="Savings by selected resource policy"
         )
 
         figure.update_layout(
@@ -1409,13 +1420,14 @@ with recommendations_tab:
         )
 
         st.plotly_chart(
-            figure,
-            width="stretch"
+            style_chart(figure, height=380),
+            width="stretch",
+            theme=None,
         )
 
     st.divider()
 
-    st.subheader("Recommendation Details")
+    section_header("Recommendation details")
 
     for _, row in filtered.iterrows():
 
@@ -1430,12 +1442,12 @@ with recommendations_tab:
             col1, col2, col3 = st.columns(3)
 
             col1.metric(
-                "Current Monthly Cost",
+                "Current monthly cost",
                 money(row["Current Monthly Cost (USD)"])
             )
 
             col2.metric(
-                "Optimized Monthly Cost",
+                "Optimized monthly cost",
                 money(row["Optimized Monthly Cost (USD)"])
             )
 
@@ -1536,50 +1548,50 @@ with recommendations_tab:
 
 with financial_tab:
 
-    st.header("Financial Analysis")
+    section_header("Financial analysis")
 
     col1, col2, col3 = st.columns(3)
 
     col1.metric(
-        "Current Annual Cost",
+        "Current annual cost",
         money(report["current_annual_cost"])
     )
 
     col2.metric(
-        "Optimized Annual Recurring Cost",
+        "Optimized annual recurring cost",
         money(report["optimized_annual_cost"])
     )
 
     col3.metric(
-        "Annual Recurring Savings",
+        "Annual recurring savings",
         money(report["annual_savings"])
     )
 
     col1, col2, col3 = st.columns(3)
 
     col1.metric(
-        "Modeled Transition Costs",
+        "Modeled transition costs",
         money(report["transition_cost"])
     )
 
     col2.metric(
-        "First-Year Proposed Cost",
+        "First-year proposed cost",
         money(report["first_year_proposed_cost"])
     )
 
     col3.metric(
-        "First-Year Modeled Net Savings",
+        "First-year modeled net savings",
         money(report["first_year_net_savings"])
     )
 
-    st.subheader("Departmental Cost Comparison")
+    section_header("Departmental cost comparison")
 
     cost_comparison_chart(
         report["department_summary"],
         category="Department",
         current_column="Current Monthly Cost (USD)",
         optimized_column="Optimized Monthly Cost (USD)",
-        title="Monthly Storage and Backup Costs by Department"
+        title="Monthly storage and backup costs by department"
     )
 
     display_table(
@@ -1588,7 +1600,7 @@ with financial_tab:
 
     st.divider()
 
-    st.subheader("Savings Distribution")
+    section_header("Savings distribution")
 
     figure = px.bar(
         report["department_summary"].sort_values(
@@ -1598,17 +1610,22 @@ with financial_tab:
         y="Department",
         orientation="h",
         color="Savings (%)",
-        title="Monthly Savings by Department"
+        color_continuous_scale=[
+            "#DCE7F5",
+            COLORS["primary"],
+        ],
+        title="Monthly savings by department"
     )
 
     st.plotly_chart(
-        figure,
-        width="stretch"
+        style_chart(figure, height=380),
+        width="stretch",
+        theme=None,
     )
 
     st.divider()
 
-    st.subheader("Cumulative Cost Projection")
+    section_header("Cumulative cost projection")
 
     projection_records = []
 
@@ -1646,16 +1663,17 @@ with financial_tab:
         y="Cumulative Cost (USD)",
         color="Scenario",
         markers=True,
-        title="Illustrative 12-Month Cost Projection",
+        title="Illustrative 12-month cost projection",
         color_discrete_map={
-            "Current Configuration": "#64748b",
-            "Optimized Configuration": "#16a34a"
+            "Current Configuration": "#94A3B8",
+            "Optimized Configuration": COLORS["success"]
         }
     )
 
     st.plotly_chart(
-        figure,
-        width="stretch"
+        style_chart(figure, height=380),
+        width="stretch",
+        theme=None,
     )
 
     st.warning(
@@ -1668,7 +1686,7 @@ with financial_tab:
 
     st.divider()
 
-    st.subheader("Financial Reconciliation")
+    section_header("Financial reconciliation")
 
     reconciliation = pd.DataFrame([
         {
@@ -1702,9 +1720,9 @@ with financial_tab:
 
 with exports_tab:
 
-    st.header("Data and Exports")
+    section_header("Data and exports")
 
-    st.markdown(
+    st.caption(
         """
         Inspect underlying inventory data, pricing assumptions,
         policy comparisons and financial calculations.
@@ -1712,13 +1730,13 @@ with exports_tab:
         """
     )
 
-    st.subheader("Current Storage Inventory")
+    section_header("Current storage inventory")
 
     display_table(
         report["current_storage"]["resource_costs"]
     )
 
-    st.subheader("Current Backup Inventory")
+    section_header("Current backup inventory")
 
     display_table(
         report["current_backup"]["resource_costs"]
@@ -1726,7 +1744,7 @@ with exports_tab:
 
     st.divider()
 
-    st.subheader("Download Reports")
+    section_header("Download reports")
 
     exports = [
         (
@@ -1815,7 +1833,7 @@ with exports_tab:
 
     st.divider()
 
-    st.subheader("Pricing and Modeling Assumptions")
+    section_header("Pricing and modeling assumptions")
 
     with st.expander("Storage and Backup Pricing"):
 
@@ -1825,7 +1843,7 @@ with exports_tab:
 
         st.json(inventory)
 
-    st.subheader("Limitations and Validation Requirements")
+    section_header("Limitations and validation requirements")
 
     for warning in report["warnings"]:
 
@@ -1837,3 +1855,9 @@ with exports_tab:
         "other optimization modules without reconciling "
         "overlapping resources."
     )
+
+st.divider()
+
+st.caption(
+    "Cloud FinOps · Storage optimization · USD"
+)

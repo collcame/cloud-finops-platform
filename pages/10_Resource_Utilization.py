@@ -3,6 +3,15 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
+from services.ui_theme import (
+    apply_theme,
+    page_header,
+    section_header,
+    style_chart,
+    COLORS,
+    CHART_COLORS,
+)
+
 from services.utilization_service import (
     load_utilization_data,
     load_utilization_assumptions,
@@ -17,25 +26,23 @@ from services.estimation_service import load_pricing_data
 # ---------------------------------------------------------
 
 st.set_page_config(
-    page_title="Resource Utilization and Rightsizing",
-    page_icon="📊",
-    layout="wide"
+    page_title="Cloud FinOps | Resource Utilization",
+    page_icon=":material/cloud:",
+    layout="wide",
 )
 
-st.title("📊 Resource Utilization and Rightsizing")
+apply_theme()
 
-st.markdown(
-    """
-    Analyze EC2 CPU and memory utilization, identify resource
-    bottlenecks, evaluate alternative instance types and estimate
-    potential infrastructure cost savings.
-    """
+page_header(
+    "Resource utilization",
+    "Analyze compute utilization, identify capacity bottlenecks "
+    "and evaluate cost-efficient instance configurations.",
+    "Infrastructure Optimization / Resource Utilization",
 )
 
-st.info(
-    "This module uses synthetic utilization telemetry, cached Floci "
-    "pricing and documented illustrative pricing assumptions. "
-    "All proposed infrastructure changes require performance validation."
+st.caption(
+    "Synthetic utilization telemetry · Cached Floci pricing "
+    "and illustrative assumptions · Performance validation required"
 )
 
 
@@ -100,72 +107,63 @@ constraints = assumptions["rightsizing_constraints"]
 # Sidebar Configuration
 # ---------------------------------------------------------
 
-st.sidebar.header("Analysis Configuration")
+with st.expander("Analysis configuration", expanded=False):
 
-minimum_date = data["Timestamp"].min().date()
+    minimum_date = data["Timestamp"].min().date()
+    maximum_date = data["Timestamp"].max().date()
 
-maximum_date = data["Timestamp"].max().date()
+    date_col, policy_col = st.columns(2)
 
-date_range = st.sidebar.date_input(
-    "Observation period (UTC)",
-    value=(minimum_date, maximum_date),
-    min_value=minimum_date,
-    max_value=maximum_date
-)
+    with date_col:
+        date_range = st.date_input(
+            "Observation period (UTC)",
+            value=(minimum_date, maximum_date),
+            min_value=minimum_date,
+            max_value=maximum_date,
+        )
 
-if len(date_range) != 2:
+    if len(date_range) != 2:
+        st.warning("Select a complete observation date range.")
+        st.stop()
 
-    st.warning("Select a complete observation date range.")
+    start_date, end_date = date_range
 
-    st.stop()
-
-
-start_date, end_date = date_range
-
-observation_start = max(
-    pd.Timestamp(start_date, tz="UTC"),
-    data["Timestamp"].min()
-)
-
-observation_end = min(
-    pd.Timestamp(end_date, tz="UTC")
-    + pd.Timedelta(hours=23),
-    data["Timestamp"].max()
-)
-
-allow_burstable = st.sidebar.checkbox(
-    "Evaluate burstable candidates",
-    value=False,
-    help=(
-        "Burstable candidates require CPU credit validation "
-        "and are excluded from selected savings."
+    observation_start = max(
+        pd.Timestamp(start_date, tz="UTC"),
+        data["Timestamp"].min(),
     )
-)
 
-st.sidebar.divider()
+    observation_end = min(
+        pd.Timestamp(end_date, tz="UTC")
+        + pd.Timedelta(hours=23),
+        data["Timestamp"].max(),
+    )
 
-st.sidebar.subheader("Analysis Thresholds")
+    with policy_col:
+        allow_burstable = st.checkbox(
+            "Evaluate burstable candidates",
+            value=False,
+            help=(
+                "Burstable candidates require CPU credit validation "
+                "and are excluded from selected savings."
+            ),
+        )
 
-st.sidebar.write(
-    f"Minimum observation: "
-    f"{assumptions['minimum_observation_days']} days"
-)
+    st.caption(
+        f"Minimum observation: "
+        f"{assumptions['minimum_observation_days']} days"
+        f" · Minimum coverage: "
+        f"{constraints['minimum_data_coverage_percentage']}%"
+        f" · Minimum savings: "
+        f"{constraints['minimum_savings_percentage']}%"
+    )
 
-st.sidebar.write(
-    f"Minimum coverage: "
-    f"{constraints['minimum_data_coverage_percentage']}%"
-)
-
-st.sidebar.write(
-    f"Minimum savings: "
-    f"{constraints['minimum_savings_percentage']}%"
-)
-
-if st.sidebar.button("Refresh analysis"):
-
-    st.cache_data.clear()
-
-    st.rerun()
+    if st.button(
+        "Refresh analysis",
+        icon=":material/refresh:",
+    ):
+        st.cache_data.clear()
+        st.rerun()
 
 
 # ---------------------------------------------------------
@@ -205,15 +203,15 @@ telemetry = report["telemetry"]
 # ---------------------------------------------------------
 
 CLASSIFICATION_COLORS = {
-    "Underutilized": "#f59e0b",
-    "Appropriately Sized": "#16a34a",
-    "Overutilized": "#dc2626",
-    "Insufficient Data": "#94a3b8"
+    "Underutilized": "#D4A373",
+    "Appropriately Sized": COLORS["success"],
+    "Overutilized": COLORS["danger"],
+    "Insufficient Data": COLORS["muted"],
 }
 
-CPU_COLOR = "#2563eb"
+CPU_COLOR = COLORS["primary"]
 
-MEMORY_COLOR = "#9333ea"
+MEMORY_COLOR = "#7C83B8"
 
 
 def money(value):
@@ -233,6 +231,7 @@ def download_csv(dataframe, label, filename, key):
         data=dataframe.to_csv(index=False).encode("utf-8"),
         file_name=filename,
         mime="text/csv",
+        width="stretch",
         key=key
     )
 
@@ -277,12 +276,12 @@ if report["insufficient_data_resource_count"] > 0:
     financial_tab,
     exports_tab
 ) = st.tabs([
-    "Executive Overview",
-    "Resource Utilization",
-    "Rightsizing Recommendations",
-    "Candidate Evaluation",
-    "Financial Impact",
-    "Data and Exports"
+    "Overview",
+    "Utilization",
+    "Rightsizing",
+    "Candidate analysis",
+    "Financial impact",
+    "Exports & methodology"
 ])
 
 
@@ -292,51 +291,52 @@ if report["insufficient_data_resource_count"] > 0:
 
 with overview_tab:
 
-    st.header("Infrastructure Overview")
+    section_header("Infrastructure overview")
 
     col1, col2, col3, col4 = st.columns(4)
 
     col1.metric(
-        "Resource Groups",
-        report["resource_count"]
-    )
-
-    col2.metric(
-        "EC2 Instances",
-        report["total_instances"]
-    )
-
-    col3.metric(
-        "Provisioned vCPU",
-        f"{report['total_vcpu']:,.0f}"
-    )
-
-    col4.metric(
-        "Provisioned Memory",
-        f"{report['total_memory_gb']:,.0f} GB"
-    )
-
-    col1, col2, col3, col4 = st.columns(4)
-
-    col1.metric(
-        "Weighted CPU Utilization",
+        "Weighted CPU",
         percentage(report["weighted_cpu_utilization"])
     )
 
     col2.metric(
-        "Weighted Memory Utilization",
+        "Weighted memory",
         percentage(report["weighted_memory_utilization"])
     )
 
     col3.metric(
-        "Telemetry Coverage",
+        "Telemetry coverage",
         percentage(report["overall_coverage_percentage"])
     )
 
     col4.metric(
-        "Telemetry Observations",
+        "Observations",
         f"{report['total_actual_samples']:,}"
     )
+
+    with st.expander("Provisioned infrastructure"):
+        col1, col2, col3, col4 = st.columns(4)
+
+        col1.metric(
+            "Resource groups",
+            report["resource_count"]
+        )
+
+        col2.metric(
+            "EC2 Instances",
+            report["total_instances"]
+        )
+
+        col3.metric(
+            "Provisioned vCPU",
+            f"{report['total_vcpu']:,.0f}"
+        )
+
+        col4.metric(
+            "Provisioned memory",
+            f"{report['total_memory_gb']:,.0f} GB"
+        )
 
     st.caption(
         "Fleet-wide utilization is weighted by provisioned "
@@ -345,7 +345,7 @@ with overview_tab:
 
     st.divider()
 
-    st.subheader("Resource Classification")
+    section_header("Resource classification")
 
     col1, col2, col3, col4 = st.columns(4)
 
@@ -393,8 +393,9 @@ with overview_tab:
         )
 
         st.plotly_chart(
-            figure,
-            use_container_width=True
+            style_chart(figure, height=380),
+            width="stretch",
+            theme=None,
         )
 
     with right:
@@ -414,50 +415,51 @@ with overview_tab:
         )
 
         st.plotly_chart(
-            figure,
-            use_container_width=True
+            style_chart(figure, height=380),
+            width="stretch",
+            theme=None,
         )
 
     st.divider()
 
-    st.subheader("Optimization Opportunities")
+    section_header("Optimization opportunities")
 
     col1, col2, col3, col4 = st.columns(4)
 
     col1.metric(
-        "Monthly Compute Cost",
+        "Monthly compute cost",
         money(report["current_monthly_cost"])
     )
 
     col2.metric(
-        "Gross Monthly Savings",
+        "Gross monthly savings",
         money(report["gross_monthly_savings"])
     )
 
     col3.metric(
-        "Additional Capacity Cost",
+        "Additional capacity cost",
         money(report["additional_monthly_capacity_cost"])
     )
 
     col4.metric(
-        "Net Monthly Savings",
+        "Net monthly savings",
         money(report["net_monthly_savings"])
     )
 
     col1, col2, col3 = st.columns(3)
 
     col1.metric(
-        "Rightsizing Opportunities",
+        "Rightsizing opportunities",
         report["rightsizing_recommendation_count"]
     )
 
     col2.metric(
-        "Capacity Improvements",
+        "Capacity improvements",
         report["capacity_improvement_count"]
     )
 
     col3.metric(
-        "Unresolved Bottlenecks",
+        "Unresolved bottlenecks",
         report["unresolved_capacity_count"]
     )
 
@@ -469,7 +471,7 @@ with overview_tab:
             "analysis may increase infrastructure costs."
         )
 
-    st.subheader("Resource Overview")
+    section_header("Resource overview")
 
     overview_columns = [
         "Resource Name",
@@ -486,7 +488,7 @@ with overview_tab:
 
     st.dataframe(
         resources[overview_columns].round(2),
-        use_container_width=True,
+        width="stretch",
         hide_index=True
     )
 
@@ -497,44 +499,43 @@ with overview_tab:
 
 with utilization_tab:
 
-    st.header("Resource Utilization Analysis")
+    section_header("Resource utilization analysis")
 
-    st.subheader("Resource Filters")
+    with st.expander("Resource filters", expanded=False):
+        col1, col2, col3 = st.columns(3)
 
-    col1, col2, col3 = st.columns(3)
+        departments = sorted(
+            resources["Department"].unique()
+        )
 
-    departments = sorted(
-        resources["Department"].unique()
-    )
+        environments = sorted(
+            resources["Environment"].unique()
+        )
 
-    environments = sorted(
-        resources["Environment"].unique()
-    )
+        classifications = sorted(
+            resources["Classification"].unique()
+        )
 
-    classifications = sorted(
-        resources["Classification"].unique()
-    )
+        selected_departments = col1.multiselect(
+            "Department",
+            departments,
+            default=departments,
+            key="utilization_departments"
+        )
 
-    selected_departments = col1.multiselect(
-        "Department",
-        departments,
-        default=departments,
-        key="utilization_departments"
-    )
+        selected_environments = col2.multiselect(
+            "Environment",
+            environments,
+            default=environments,
+            key="utilization_environments"
+        )
 
-    selected_environments = col2.multiselect(
-        "Environment",
-        environments,
-        default=environments,
-        key="utilization_environments"
-    )
-
-    selected_classifications = col3.multiselect(
-        "Classification",
-        classifications,
-        default=classifications,
-        key="utilization_classifications"
-    )
+        selected_classifications = col3.multiselect(
+            "Classification",
+            classifications,
+            default=classifications,
+            key="utilization_classifications"
+        )
 
     filtered_resources = resources[
         resources["Department"].isin(selected_departments)
@@ -553,7 +554,7 @@ with utilization_tab:
 
     else:
 
-        st.subheader("CPU and Memory Comparison")
+        section_header("CPU and memory comparison")
 
         figure = go.Figure()
 
@@ -584,8 +585,9 @@ with utilization_tab:
         )
 
         st.plotly_chart(
-            figure,
-            use_container_width=True
+            style_chart(figure, height=380),
+            width="stretch",
+            theme=None,
         )
 
         left, right = st.columns(2)
@@ -606,8 +608,10 @@ with utilization_tab:
                     "overutilized_cpu_p95_percentage"
                 ],
                 line_dash="dash",
-                line_color="red",
-                annotation_text="Overutilization threshold"
+                line_color=COLORS["danger"],
+                annotation_text="Threshold",
+                annotation_position="top right",
+                annotation_font_size=10
             )
 
             figure.update_layout(
@@ -617,8 +621,9 @@ with utilization_tab:
             )
 
             st.plotly_chart(
-                figure,
-                use_container_width=True
+                style_chart(figure, height=380),
+                width="stretch",
+                theme=None,
             )
 
         with right:
@@ -637,8 +642,10 @@ with utilization_tab:
                     "overutilized_memory_p95_percentage"
                 ],
                 line_dash="dash",
-                line_color="red",
-                annotation_text="Overutilization threshold"
+                line_color=COLORS["danger"],
+                annotation_text="Threshold",
+                annotation_position="top right",
+                annotation_font_size=10
             )
 
             figure.update_layout(
@@ -648,11 +655,12 @@ with utilization_tab:
             )
 
             st.plotly_chart(
-                figure,
-                use_container_width=True
+                style_chart(figure, height=380),
+                width="stretch",
+                theme=None,
             )
 
-        st.subheader("CPU and Memory Utilization Distribution")
+        section_header("CPU and memory utilization distribution")
 
         figure = px.scatter(
             filtered_resources,
@@ -691,8 +699,9 @@ with utilization_tab:
         )
 
         st.plotly_chart(
-            figure,
-            use_container_width=True
+            style_chart(figure, height=380),
+            width="stretch",
+            theme=None,
         )
 
         st.caption(
@@ -701,11 +710,11 @@ with utilization_tab:
             "classification is determined separately using P95."
         )
 
-        st.subheader("Detailed Resource Statistics")
+        section_header("Detailed resource statistics")
 
         st.dataframe(
             filtered_resources.round(2),
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
 
@@ -715,7 +724,7 @@ with utilization_tab:
         # Individual Resource Analysis
         # -------------------------------------------------
 
-        st.subheader("Individual Resource Analysis")
+        section_header("Individual resource analysis")
 
         resource_options = dict(
             zip(
@@ -813,8 +822,9 @@ with utilization_tab:
         )
 
         st.plotly_chart(
-            figure,
-            use_container_width=True
+            style_chart(figure, height=380),
+            width="stretch",
+            theme=None,
         )
 
         statistics_table = pd.DataFrame([
@@ -830,7 +840,7 @@ with utilization_tab:
 
         st.dataframe(
             statistics_table.round(2),
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
 
@@ -848,7 +858,7 @@ with utilization_tab:
             classification["recommended_action"]
         )
 
-        st.subheader("Telemetry Quality")
+        section_header("Telemetry quality")
 
         coverage = statistics["coverage"]
 
@@ -885,31 +895,31 @@ with utilization_tab:
 
 with rightsizing_tab:
 
-    st.header("Intelligent Rightsizing Recommendations")
+    section_header("Intelligent rightsizing recommendations")
 
     col1, col2, col3, col4 = st.columns(4)
 
     col1.metric(
-        "Candidates Evaluated",
+        "Candidates evaluated",
         report["candidate_count"]
     )
 
     col2.metric(
-        "Selected Recommendations",
+        "Selected recommendations",
         report["selected_candidate_count"]
     )
 
     col3.metric(
-        "Downsizing Instances",
+        "Downsizing instances",
         report["rightsizing_instance_count"]
     )
 
     col4.metric(
-        "Capacity Increase Instances",
+        "Capacity increase instances",
         report["capacity_improvement_instance_count"]
     )
 
-    st.subheader("Cost Optimization Recommendations")
+    section_header("Cost optimization recommendations")
 
     cost_optimization = report["cost_optimization"]
 
@@ -935,7 +945,7 @@ with rightsizing_tab:
             cost_optimization[
                 recommendation_columns
             ].round(2),
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
 
@@ -951,13 +961,14 @@ with rightsizing_tab:
         )
 
         st.plotly_chart(
-            figure,
-            use_container_width=True
+            style_chart(figure, height=380),
+            width="stretch",
+            theme=None,
         )
 
     st.divider()
 
-    st.subheader("Capacity Improvement Recommendations")
+    section_header("Capacity improvement recommendations")
 
     capacity_improvements = report[
         "capacity_improvements"
@@ -981,7 +992,7 @@ with rightsizing_tab:
                 "Monthly Additional Cost (USD)",
                 "Annual Additional Cost (USD)"
             ]].round(2),
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
 
@@ -990,7 +1001,7 @@ with rightsizing_tab:
             "address existing performance bottlenecks."
         )
 
-    st.subheader("Unresolved Capacity Bottlenecks")
+    section_header("Unresolved capacity bottlenecks")
 
     unresolved = report["unresolved_capacity"]
 
@@ -1014,11 +1025,11 @@ with rightsizing_tab:
                 "Bottleneck",
                 "Recommendation"
             ]],
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
 
-    st.subheader("Conditional Burstable Candidates")
+    section_header("Conditional burstable candidates")
 
     if report["conditional_candidates"].empty:
 
@@ -1039,7 +1050,7 @@ with rightsizing_tab:
                 "Projected Memory P95 (%)",
                 "Selection Status"
             ]].round(2),
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
 
@@ -1051,15 +1062,15 @@ with rightsizing_tab:
 
     st.divider()
 
-    st.subheader("All Resource Recommendations")
+    section_header("All resource recommendations")
 
     st.dataframe(
         recommendations.round(2),
-        use_container_width=True,
+        width="stretch",
         hide_index=True
     )
 
-    st.subheader("Recommendation Details")
+    section_header("Recommendation details")
 
     for resource_id, details in report[
         "resource_details"
@@ -1126,7 +1137,7 @@ with rightsizing_tab:
 
 with candidate_tab:
 
-    st.header("EC2 Instance Candidate Evaluation")
+    section_header("EC2 instance candidate evaluation")
 
     resource_options = dict(
         zip(
@@ -1165,7 +1176,7 @@ with candidate_tab:
         )
     ]
 
-    st.subheader("Candidate Comparison")
+    section_header("Candidate comparison")
 
     st.dataframe(
         visible_candidates[[
@@ -1182,7 +1193,7 @@ with candidate_tab:
             "Eligible",
             "Selection Status"
         ]].round(2),
-        use_container_width=True,
+        width="stretch",
         hide_index=True
     )
 
@@ -1214,7 +1225,9 @@ with candidate_tab:
             ],
             line_dash="dash",
             line_color=CPU_COLOR,
-            annotation_text="CPU safety limit"
+            annotation_text="CPU limit",
+            annotation_position="top left",
+            annotation_font_size=10
         )
 
         figure.add_hline(
@@ -1223,7 +1236,9 @@ with candidate_tab:
             ],
             line_dash="dot",
             line_color=MEMORY_COLOR,
-            annotation_text="Memory safety limit"
+            annotation_text="Memory limit",
+            annotation_position="bottom right",
+            annotation_font_size=10
         )
 
         figure.update_layout(
@@ -1233,8 +1248,9 @@ with candidate_tab:
         )
 
         st.plotly_chart(
-            figure,
-            use_container_width=True
+            style_chart(figure, height=380),
+            width="stretch",
+            theme=None,
         )
 
         st.caption(
@@ -1253,13 +1269,14 @@ with candidate_tab:
         )
 
         st.plotly_chart(
-            figure,
-            use_container_width=True
+            style_chart(figure, height=380),
+            width="stretch",
+            theme=None,
         )
 
     st.divider()
 
-    st.subheader("Individual Candidate Assessment")
+    section_header("Individual candidate assessment")
 
     selected_instance = st.selectbox(
         "Candidate instance type",
@@ -1306,14 +1323,14 @@ with candidate_tab:
     col1, col2, col3 = st.columns(3)
 
     col1.metric(
-        "Current Monthly Cost",
+        "Current monthly cost",
         money(
             selected_candidate["Current Monthly Cost (USD)"]
         )
     )
 
     col2.metric(
-        "Candidate Monthly Cost",
+        "Candidate monthly cost",
         money(
             selected_candidate["Candidate Monthly Cost (USD)"]
         )
@@ -1351,7 +1368,7 @@ with candidate_tab:
 
     st.dataframe(
         comparison.round(2),
-        use_container_width=True,
+        width="stretch",
         hide_index=True
     )
 
@@ -1392,7 +1409,7 @@ with candidate_tab:
 
 with financial_tab:
 
-    st.header("Financial Impact Analysis")
+    section_header("Financial impact analysis")
 
     st.caption(
         "All values are estimated monthly or annual EC2 compute "
@@ -1403,7 +1420,7 @@ with financial_tab:
     col1, col2, col3 = st.columns(3)
 
     col1.metric(
-        "Current Monthly Cost",
+        "Current monthly cost",
         money(report["current_monthly_cost"])
     )
 
@@ -1413,24 +1430,24 @@ with financial_tab:
     )
 
     col3.metric(
-        "Cost After All Selected Changes",
+        "Recommended monthly cost",
         money(report["recommended_monthly_cost"])
     )
 
     col1, col2, col3 = st.columns(3)
 
     col1.metric(
-        "Gross Monthly Savings",
+        "Gross monthly savings",
         money(report["gross_monthly_savings"])
     )
 
     col2.metric(
-        "Additional Monthly Capacity Cost",
+        "Additional capacity cost",
         money(report["additional_monthly_capacity_cost"])
     )
 
     col3.metric(
-        "Net Monthly Savings",
+        "Net monthly savings",
         money(report["net_monthly_savings"])
     )
 
@@ -1447,11 +1464,11 @@ with financial_tab:
     )
 
     col3.metric(
-        "Net Cost Reduction",
+        "Net cost reduction",
         percentage(report["net_savings_percentage"])
     )
 
-    st.subheader("Monthly Cost Reconciliation")
+    section_header("Monthly cost reconciliation")
 
     figure = go.Figure(
         go.Waterfall(
@@ -1482,13 +1499,13 @@ with financial_tab:
             ],
             textposition="outside",
             decreasing={
-                "marker": {"color": "#16a34a"}
+                "marker": {"color": COLORS["success"]}
             },
             increasing={
-                "marker": {"color": "#dc2626"}
+                "marker": {"color": COLORS["danger"]}
             },
             totals={
-                "marker": {"color": "#2563eb"}
+                "marker": {"color": COLORS["primary"]}
             }
         )
     )
@@ -1499,11 +1516,12 @@ with financial_tab:
     )
 
     st.plotly_chart(
-        figure,
-        use_container_width=True
+        style_chart(figure, height=380),
+        width="stretch",
+        theme=None,
     )
 
-    st.subheader("Current vs. Recommended Resource Costs")
+    section_header("Current vs. recommended resource costs")
 
     figure = go.Figure()
 
@@ -1534,11 +1552,12 @@ with financial_tab:
     )
 
     st.plotly_chart(
-        figure,
-        use_container_width=True
+        style_chart(figure, height=380),
+        width="stretch",
+        theme=None,
     )
 
-    st.subheader("Department Financial Impact")
+    section_header("Department financial impact")
 
     department_summary = report["department_summary"]
 
@@ -1557,17 +1576,18 @@ with financial_tab:
     )
 
     st.plotly_chart(
-        figure,
-        use_container_width=True
+        style_chart(figure, height=380),
+        width="stretch",
+        theme=None,
     )
 
     st.dataframe(
         department_summary.round(2),
-        use_container_width=True,
+        width="stretch",
         hide_index=True
     )
 
-    st.subheader("Pricing Source Breakdown")
+    section_header("Pricing source breakdown")
 
     pricing_summary = report["pricing_summary"]
 
@@ -1584,15 +1604,16 @@ with financial_tab:
         )
 
         st.plotly_chart(
-            figure,
-            use_container_width=True
+            style_chart(figure, height=380),
+            width="stretch",
+            theme=None,
         )
 
     with right:
 
         st.dataframe(
             pricing_summary.round(2),
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
 
@@ -1622,9 +1643,9 @@ with financial_tab:
 
 with exports_tab:
 
-    st.header("Utilization Data and Report Exports")
+    section_header("Utilization data and report exports")
 
-    st.subheader("Download Reports")
+    section_header("Download reports")
 
     export_options = [
         (
@@ -1735,7 +1756,7 @@ with exports_tab:
 
     st.divider()
 
-    st.subheader("Raw Telemetry Preview")
+    section_header("Raw telemetry preview")
 
     st.caption(
         f"Total observations: {len(telemetry):,}. "
@@ -1744,21 +1765,21 @@ with exports_tab:
 
     st.dataframe(
         telemetry.head(500),
-        use_container_width=True,
+        width="stretch",
         hide_index=True
     )
 
-    st.subheader("Report Warnings")
+    section_header("Report warnings")
 
     for warning in report["warnings"]:
 
         st.warning(warning)
 
-    st.subheader("Methodology and Assumptions")
+    section_header("Methodology and assumptions")
 
     with st.expander(
         "Utilization classification policy",
-        expanded=True
+        expanded=False
     ):
 
         st.markdown(
@@ -1834,7 +1855,7 @@ with exports_tab:
 
         st.dataframe(
             pd.DataFrame(catalog_rows),
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
 
@@ -1850,6 +1871,5 @@ with exports_tab:
 st.divider()
 
 st.caption(
-    "Cloud FinOps Platform | Module 10 — Resource Utilization "
-    "and Rightsizing | Academic Demonstration"
+    "Cloud FinOps · Resource utilization · Academic demonstration"
 )

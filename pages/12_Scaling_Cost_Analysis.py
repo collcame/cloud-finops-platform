@@ -2,6 +2,15 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+from services.ui_theme import (
+    apply_theme,
+    page_header,
+    section_header,
+    style_chart,
+    COLORS,
+    CHART_COLORS,
+)
+
 from services.scaling_service import (
     load_scaling_assumptions,
     generate_scaling_report,
@@ -14,20 +23,18 @@ from services.scaling_service import (
 # ---------------------------------------------------------
 
 st.set_page_config(
-    page_title="Scaling Cost Analysis",
-    page_icon="📈",
-    layout="wide"
+    page_title="Cloud FinOps | Scaling Cost Analysis",
+    page_icon=":material/cloud:",
+    layout="wide",
 )
 
-st.title("📈 Scaling Cost Analysis")
+apply_theme()
 
-st.markdown(
-    """
-    Compare fixed infrastructure, reactive auto scaling,
-    and scheduled scaling to identify cost-efficient
-    infrastructure configurations while maintaining
-    workload performance.
-    """
+page_header(
+    "Scaling cost analysis",
+    "Compare infrastructure scaling strategies to reduce "
+    "cloud expenditure while maintaining workload performance.",
+    "Infrastructure Optimization / Scaling Cost Analysis",
 )
 
 
@@ -77,9 +84,9 @@ REGIONS = [
 ]
 
 STRATEGY_COLORS = {
-    "Fixed Capacity": "#636EFA",
-    "Reactive Auto Scaling": "#EF553B",
-    "Scheduled Scaling": "#00CC96"
+    "Fixed Capacity": "#94A3B8",
+    "Reactive Auto Scaling": COLORS["primary"],
+    "Scheduled Scaling": COLORS["success"],
 }
 
 
@@ -110,6 +117,7 @@ def download_csv(label, dataframe, filename):
         data=dataframe.to_csv(index=False).encode("utf-8"),
         file_name=filename,
         mime="text/csv",
+        width="stretch",
         key=filename
     )
 
@@ -124,267 +132,279 @@ def load_report(parameters):
 # Sidebar Configuration
 # ---------------------------------------------------------
 
-st.sidebar.header("Scaling Configuration")
-
-with st.sidebar.form("scaling_configuration"):
-
-    st.subheader("Workload")
-
-    scenario = st.selectbox(
-        "Workload scenario",
-        SCENARIOS
-    )
-
-    profile = st.selectbox(
-        "Hourly demand profile",
-        PROFILES,
-        index=1
-    )
-
-    daily_requests = st.number_input(
-        "Baseline daily requests",
-        min_value=0,
-        max_value=100000000,
-        value=defaults["daily_requests"],
-        step=10000
-    )
-
-    simulation_days = st.number_input(
-        "Simulation days",
-        min_value=1,
-        max_value=90,
-        value=defaults["simulation_days"]
-    )
-
-    st.divider()
-
-    st.subheader("Infrastructure")
-
-    instance_type = st.selectbox(
-        "EC2 instance type",
-        ["t3.micro", "m5.large", "c5.large"],
-        index=1
-    )
-
-    operating_system = st.selectbox(
-        "Operating system",
-        ["Linux", "Windows"]
-    )
-
-    region = st.selectbox(
-        "AWS region",
-        REGIONS
-    )
-
-    requests_per_instance = st.number_input(
-        "Requests per instance per hour",
-        min_value=1,
-        value=defaults[
-            "requests_per_instance_per_hour"
-        ],
-        step=500
-    )
-
-    target_utilization = st.slider(
-        "Target utilization (%)",
-        min_value=10,
-        max_value=100,
-        value=int(
-            policies["target_utilization_percentage"]
-        )
-    )
-
-    minimum_instances = st.number_input(
-        "Minimum instances",
-        min_value=1,
-        max_value=100,
-        value=policies["minimum_instances"]
-    )
-
-    maximum_instances = st.number_input(
-        "Maximum dynamic instances",
-        min_value=1,
-        max_value=500,
-        value=policies["maximum_instances"]
-    )
-
-    st.divider()
-
-    st.subheader("Fixed Capacity")
-
-    automatic_fixed_capacity = st.checkbox(
-        "Size fixed capacity for peak demand",
-        value=True
-    )
-
-    manual_fixed_instances = st.number_input(
-        "Manual fixed instance count",
-        min_value=1,
-        max_value=10000,
-        value=3
-    )
+with st.expander("Scaling configuration", expanded=False):
 
     st.caption(
-        "Manual capacity is ignored when automatic "
-        "peak sizing is enabled."
+        "Configure workload demand, infrastructure, scaling "
+        "policies and financial constraints before running "
+        "the simulation."
     )
 
-    st.divider()
+    with st.form("scaling_configuration"):
 
-    st.subheader("Reactive Auto Scaling")
+        (
+            workload_config,
+            infrastructure_config,
+            fixed_config,
+            reactive_config,
+            scheduled_config,
+            cost_config,
+            constraints_config,
+        ) = st.tabs([
+            "Workload",
+            "Infrastructure",
+            "Fixed capacity",
+            "Reactive scaling",
+            "Scheduled scaling",
+            "Costs",
+            "Constraints",
+        ])
 
-    scale_out_threshold = st.slider(
-        "Scale-out threshold (%)",
-        min_value=1,
-        max_value=100,
-        value=int(
-            policies["scale_out_threshold_percentage"]
+        with workload_config:
+
+            scenario = st.selectbox(
+                "Workload scenario",
+                SCENARIOS
+            )
+
+            profile = st.selectbox(
+                "Hourly demand profile",
+                PROFILES,
+                index=1
+            )
+
+            daily_requests = st.number_input(
+                "Baseline daily requests",
+                min_value=0,
+                max_value=100000000,
+                value=defaults["daily_requests"],
+                step=10000
+            )
+
+            simulation_days = st.number_input(
+                "Simulation days",
+                min_value=1,
+                max_value=90,
+                value=defaults["simulation_days"]
+            )
+
+        with infrastructure_config:
+
+            instance_type = st.selectbox(
+                "EC2 instance type",
+                ["t3.micro", "m5.large", "c5.large"],
+                index=1
+            )
+
+            operating_system = st.selectbox(
+                "Operating system",
+                ["Linux", "Windows"]
+            )
+
+            region = st.selectbox(
+                "AWS region",
+                REGIONS
+            )
+
+            requests_per_instance = st.number_input(
+                "Requests per instance per hour",
+                min_value=1,
+                value=defaults[
+                    "requests_per_instance_per_hour"
+                ],
+                step=500
+            )
+
+            target_utilization = st.slider(
+                "Target utilization (%)",
+                min_value=10,
+                max_value=100,
+                value=int(
+                    policies["target_utilization_percentage"]
+                )
+            )
+
+            minimum_instances = st.number_input(
+                "Minimum instances",
+                min_value=1,
+                max_value=100,
+                value=policies["minimum_instances"]
+            )
+
+            maximum_instances = st.number_input(
+                "Maximum dynamic instances",
+                min_value=1,
+                max_value=500,
+                value=policies["maximum_instances"]
+            )
+
+        with fixed_config:
+
+            automatic_fixed_capacity = st.checkbox(
+                "Size fixed capacity for peak demand",
+                value=True
+            )
+
+            manual_fixed_instances = st.number_input(
+                "Manual fixed instance count",
+                min_value=1,
+                max_value=10000,
+                value=3
+            )
+
+            st.caption(
+                "Manual capacity is ignored when automatic "
+                "peak sizing is enabled."
+            )
+
+        with reactive_config:
+
+            scale_out_threshold = st.slider(
+                "Scale-out threshold (%)",
+                min_value=1,
+                max_value=100,
+                value=int(
+                    policies["scale_out_threshold_percentage"]
+                )
+            )
+
+            scale_in_threshold = st.slider(
+                "Scale-in threshold (%)",
+                min_value=0,
+                max_value=99,
+                value=int(
+                    policies["scale_in_threshold_percentage"]
+                )
+            )
+
+            scale_out_increment = st.number_input(
+                "Instances added per scaling event",
+                min_value=1,
+                max_value=100,
+                value=policies["scale_out_increment"]
+            )
+
+            scale_in_increment = st.number_input(
+                "Instances removed per scaling event",
+                min_value=1,
+                max_value=100,
+                value=policies["scale_in_increment"]
+            )
+
+            cooldown_hours = st.number_input(
+                "Scaling cooldown (hours)",
+                min_value=0,
+                max_value=24,
+                value=policies["cooldown_hours"]
+            )
+
+        with scheduled_config:
+
+            forecast_mode = st.selectbox(
+                "Forecast mode",
+                SUPPORTED_FORECAST_MODES
+            )
+
+            forecast_error = st.slider(
+                "Forecast error (%)",
+                min_value=0,
+                max_value=100,
+                value=25
+            )
+
+            st.caption(
+                "Forecast error applies to underestimated "
+                "and overestimated demand modes."
+            )
+
+            capacity_buffer = st.slider(
+                "Scheduled capacity buffer (%)",
+                min_value=0,
+                max_value=100,
+                value=int(
+                    policies[
+                        "scheduled_capacity_buffer_percentage"
+                    ]
+                )
+            )
+
+        with cost_config:
+
+            load_balancer_enabled = st.checkbox(
+                "Include Application Load Balancer",
+                value=lb_settings["enabled"]
+            )
+
+            lb_hourly_rate = st.number_input(
+                "ALB hourly rate (USD)",
+                min_value=0.0,
+                value=float(
+                    lb_settings["hourly_rate_usd"]
+                ),
+                step=0.001,
+                format="%.4f"
+            )
+
+            lcu_hourly_rate = st.number_input(
+                "LCU hourly rate (USD)",
+                min_value=0.0,
+                value=float(
+                    lb_settings["lcu_hourly_rate_usd"]
+                ),
+                step=0.001,
+                format="%.4f"
+            )
+
+            estimated_lcus = st.number_input(
+                "Estimated LCUs per hour",
+                min_value=0.0,
+                value=float(
+                    lb_settings["estimated_lcus_per_hour"]
+                ),
+                step=0.5
+            )
+
+            monitoring_cost = st.number_input(
+                "Monthly monitoring cost (USD)",
+                min_value=0.0,
+                value=float(
+                    additional_costs[
+                        "monitoring_monthly_cost_usd"
+                    ]
+                )
+            )
+
+            autoscaling_cost = st.number_input(
+                "Additional monthly scaling cost (USD)",
+                min_value=0.0,
+                value=float(
+                    additional_costs[
+                        "autoscaling_service_monthly_cost_usd"
+                    ]
+                )
+            )
+
+        with constraints_config:
+
+            strict_performance = st.checkbox(
+                "Require target utilization compliance",
+                value=True
+            )
+
+            minimum_savings = st.slider(
+                "Minimum acceptable savings (%)",
+                min_value=0,
+                max_value=100,
+                value=int(
+                    constraints["minimum_savings_percentage"]
+                )
+            )
+
+        submitted = st.form_submit_button(
+            "Run scaling analysis",
+            type="primary",
+            width="stretch",
         )
-    )
-
-    scale_in_threshold = st.slider(
-        "Scale-in threshold (%)",
-        min_value=0,
-        max_value=99,
-        value=int(
-            policies["scale_in_threshold_percentage"]
-        )
-    )
-
-    scale_out_increment = st.number_input(
-        "Instances added per scaling event",
-        min_value=1,
-        max_value=100,
-        value=policies["scale_out_increment"]
-    )
-
-    scale_in_increment = st.number_input(
-        "Instances removed per scaling event",
-        min_value=1,
-        max_value=100,
-        value=policies["scale_in_increment"]
-    )
-
-    cooldown_hours = st.number_input(
-        "Scaling cooldown (hours)",
-        min_value=0,
-        max_value=24,
-        value=policies["cooldown_hours"]
-    )
-
-    st.divider()
-
-    st.subheader("Scheduled Scaling")
-
-    forecast_mode = st.selectbox(
-        "Forecast mode",
-        SUPPORTED_FORECAST_MODES
-    )
-
-    forecast_error = st.slider(
-        "Forecast error (%)",
-        min_value=0,
-        max_value=100,
-        value=25
-    )
-
-    st.caption(
-        "Forecast error applies to underestimated "
-        "and overestimated demand modes."
-    )
-
-    capacity_buffer = st.slider(
-        "Scheduled capacity buffer (%)",
-        min_value=0,
-        max_value=100,
-        value=int(
-            policies[
-                "scheduled_capacity_buffer_percentage"
-            ]
-        )
-    )
-
-    st.divider()
-
-    st.subheader("Infrastructure Costs")
-
-    load_balancer_enabled = st.checkbox(
-        "Include Application Load Balancer",
-        value=lb_settings["enabled"]
-    )
-
-    lb_hourly_rate = st.number_input(
-        "ALB hourly rate (USD)",
-        min_value=0.0,
-        value=float(
-            lb_settings["hourly_rate_usd"]
-        ),
-        step=0.001,
-        format="%.4f"
-    )
-
-    lcu_hourly_rate = st.number_input(
-        "LCU hourly rate (USD)",
-        min_value=0.0,
-        value=float(
-            lb_settings["lcu_hourly_rate_usd"]
-        ),
-        step=0.001,
-        format="%.4f"
-    )
-
-    estimated_lcus = st.number_input(
-        "Estimated LCUs per hour",
-        min_value=0.0,
-        value=float(
-            lb_settings["estimated_lcus_per_hour"]
-        ),
-        step=0.5
-    )
-
-    monitoring_cost = st.number_input(
-        "Monthly monitoring cost (USD)",
-        min_value=0.0,
-        value=float(
-            additional_costs[
-                "monitoring_monthly_cost_usd"
-            ]
-        )
-    )
-
-    autoscaling_cost = st.number_input(
-        "Additional monthly scaling cost (USD)",
-        min_value=0.0,
-        value=float(
-            additional_costs[
-                "autoscaling_service_monthly_cost_usd"
-            ]
-        )
-    )
-
-    st.divider()
-
-    st.subheader("Optimization Constraints")
-
-    strict_performance = st.checkbox(
-        "Require target utilization compliance",
-        value=True
-    )
-
-    minimum_savings = st.slider(
-        "Minimum acceptable savings (%)",
-        min_value=0,
-        max_value=100,
-        value=int(
-            constraints["minimum_savings_percentage"]
-        )
-    )
-
-    submitted = st.form_submit_button(
-        "Run Scaling Analysis",
-        type="primary",
-        use_container_width=True
-    )
 
 
 # ---------------------------------------------------------
@@ -511,7 +531,7 @@ selected_strategy = recommendation[
 # Data Source Information
 # ---------------------------------------------------------
 
-st.info(
+st.caption(
     "Workload and capacity measurements are synthetic. "
     "EC2 pricing uses cached Floci prices where available. "
     "Load balancing and additional infrastructure charges "
@@ -539,12 +559,12 @@ st.caption(
     exports_tab
 ) = st.tabs(
     [
-        "Executive Overview",
-        "Capacity and Scaling",
-        "Financial Analysis",
-        "Performance Analysis",
-        "Forecast Analysis",
-        "Data and Exports"
+        "Overview",
+        "Capacity & scaling",
+        "Financial analysis",
+        "Performance",
+        "Forecast analysis",
+        "Exports & methodology"
     ]
 )
 
@@ -555,73 +575,67 @@ st.caption(
 
 with overview_tab:
 
-    st.header("Executive Overview")
+    section_header("Scaling strategy overview")
 
     col1, col2, col3, col4 = st.columns(4)
 
     col1.metric(
-        "Total Workload Requests",
-        f"{workload['total_requests']:,}"
-    )
-
-    col2.metric(
-        "Peak Hourly Requests",
-        f"{workload['peak_hourly_requests']:,}"
-    )
-
-    col3.metric(
-        "Fixed Monthly Cost",
+        "Fixed monthly cost",
         currency(
             recommendation["baseline_monthly_cost"]
-        )
-    )
-
-    col4.metric(
-        "Recommended Monthly Cost",
-        currency(
-            recommendation["recommended_monthly_cost"]
-        )
-    )
-
-    col1, col2, col3, col4 = st.columns(4)
-
-    col1.metric(
-        "Monthly Savings",
-        currency(
-            recommendation[
-                "recommended_monthly_savings"
-            ]
-        )
+        ),
     )
 
     col2.metric(
-        "Annual Savings",
+        "Recommended monthly cost",
         currency(
-            recommendation[
-                "recommended_annual_savings"
-            ]
-        )
+            recommendation["recommended_monthly_cost"]
+        ),
     )
 
     col3.metric(
-        "Cost Reduction",
-        percentage(
-            recommendation[
-                "recommended_savings_percentage"
-            ]
-        )
+        "Monthly savings",
+        currency(
+            recommendation["recommended_monthly_savings"]
+        ),
     )
 
     col4.metric(
-        "Eligible Optimizations",
-        recommendation[
-            "eligible_optimization_count"
-        ]
+        "Cost reduction",
+        percentage(
+            recommendation["recommended_savings_percentage"]
+        ),
     )
+
+    with st.expander("Additional workload and financial metrics"):
+
+        col1, col2, col3, col4 = st.columns(4)
+
+        col1.metric(
+            "Total workload requests",
+            f"{workload['total_requests']:,}",
+        )
+
+        col2.metric(
+            "Peak hourly requests",
+            f"{workload['peak_hourly_requests']:,}",
+        )
+
+        col3.metric(
+            "Annual savings",
+            currency(
+                recommendation["recommended_annual_savings"]
+            ),
+        )
+
+        col4.metric(
+            "Eligible optimizations",
+            recommendation["eligible_optimization_count"],
+        )
 
     st.divider()
 
-    st.subheader("Recommended Scaling Strategy")
+    section_header("Recommended scaling strategy")
 
     if selected_strategy is None:
 
@@ -652,7 +666,7 @@ with overview_tab:
         col1, col2, col3 = st.columns(3)
 
         col1.metric(
-            "Request Success",
+            "Request success",
             percentage(
                 selected_summary[
                     "request_success_percentage"
@@ -661,12 +675,12 @@ with overview_tab:
         )
 
         col2.metric(
-            "Unmet Requests",
+            "Unmet requests",
             f"{selected_summary['unmet_requests']:,}"
         )
 
         col3.metric(
-            "Peak Utilization",
+            "Peak utilization",
             percentage(
                 selected_summary["peak_utilization"]
             )
@@ -693,7 +707,7 @@ with overview_tab:
             "and production load testing are required."
         )
 
-    st.subheader("Monthly Cost Comparison")
+    section_header("Monthly cost comparison")
 
     fig = px.bar(
         comparison,
@@ -707,11 +721,12 @@ with overview_tab:
     fig.update_layout(showlegend=False)
 
     st.plotly_chart(
-        fig,
-        use_container_width=True
+        style_chart(fig, height=380),
+        width="stretch",
+        theme=None,
     )
 
-    st.subheader("Strategy Comparison")
+    section_header("Strategy comparison")
 
     overview_columns = [
         "Scaling Strategy",
@@ -727,7 +742,7 @@ with overview_tab:
 
     st.dataframe(
         comparison[overview_columns].round(2),
-        use_container_width=True,
+        width="stretch",
         hide_index=True
     )
 
@@ -738,7 +753,7 @@ with overview_tab:
 
 with capacity_tab:
 
-    st.header("Capacity and Scaling Analysis")
+    section_header("Capacity and scaling analysis")
 
     st.markdown(
         "Compare infrastructure provisioning against "
@@ -762,12 +777,13 @@ with capacity_tab:
         x="Hour of Day",
         y="Hourly Requests",
         markers=True,
-        title=f"Hourly Workload Demand — Day {selected_day}"
+        title=f"Hourly workload demand — Day {selected_day}"
     )
 
     st.plotly_chart(
-        fig,
-        use_container_width=True
+        style_chart(fig, height=380),
+        width="stretch",
+        theme=None,
     )
 
     day_capacity = hourly[
@@ -782,7 +798,7 @@ with capacity_tab:
         color_discrete_map=STRATEGY_COLORS,
         line_shape="hv",
         markers=True,
-        title="Hourly Infrastructure Provisioning"
+        title="Hourly infrastructure provisioning"
     )
 
     required = day_capacity[
@@ -797,16 +813,17 @@ with capacity_tab:
         name="Required Instances",
         line={
             "dash": "dash",
-            "color": "gray"
+            "color": COLORS["muted"]
         }
     )
 
     st.plotly_chart(
-        fig,
-        use_container_width=True
+        style_chart(fig, height=380),
+        width="stretch",
+        theme=None,
     )
 
-    st.subheader("Daily Infrastructure Consumption")
+    section_header("Daily infrastructure consumption")
 
     fig = px.line(
         daily,
@@ -818,8 +835,9 @@ with capacity_tab:
     )
 
     st.plotly_chart(
-        fig,
-        use_container_width=True
+        style_chart(fig, height=380),
+        width="stretch",
+        theme=None,
     )
 
     capacity_columns = [
@@ -834,11 +852,11 @@ with capacity_tab:
 
     st.dataframe(
         comparison[capacity_columns].round(2),
-        use_container_width=True,
+        width="stretch",
         hide_index=True
     )
 
-    st.subheader("Scaling Event History")
+    section_header("Scaling event history")
 
     event_strategy = st.selectbox(
         "Filter scaling events",
@@ -862,7 +880,7 @@ with capacity_tab:
 
         st.dataframe(
             events,
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
 
@@ -873,7 +891,7 @@ with capacity_tab:
 
 with financial_tab:
 
-    st.header("Financial Analysis")
+    section_header("Financial analysis")
 
     st.caption(
         "Monthly projections use 730 hours. Annual "
@@ -896,16 +914,18 @@ with financial_tab:
         x="Scaling Strategy",
         y=cost_period,
         color="Cost Component",
+        color_discrete_sequence=CHART_COLORS,
         barmode="stack",
-        title="Infrastructure Cost Components"
+        title="Infrastructure cost components"
     )
 
     st.plotly_chart(
-        fig,
-        use_container_width=True
+        style_chart(fig, height=380),
+        width="stretch",
+        theme=None,
     )
 
-    st.subheader("Cumulative Infrastructure Cost")
+    section_header("Cumulative infrastructure cost")
 
     fig = px.line(
         daily,
@@ -917,11 +937,12 @@ with financial_tab:
     )
 
     st.plotly_chart(
-        fig,
-        use_container_width=True
+        style_chart(fig, height=380),
+        width="stretch",
+        theme=None,
     )
 
-    st.subheader("Daily Infrastructure Cost")
+    section_header("Daily infrastructure cost")
 
     fig = px.line(
         daily,
@@ -932,11 +953,12 @@ with financial_tab:
     )
 
     st.plotly_chart(
-        fig,
-        use_container_width=True
+        style_chart(fig, height=380),
+        width="stretch",
+        theme=None,
     )
 
-    st.subheader("Savings Relative to Fixed Capacity")
+    section_header("Savings relative to fixed capacity")
 
     fig = px.bar(
         comparison,
@@ -950,8 +972,9 @@ with financial_tab:
     fig.update_layout(showlegend=False)
 
     st.plotly_chart(
-        fig,
-        use_container_width=True
+        style_chart(fig, height=380),
+        width="stretch",
+        theme=None,
     )
 
     financial_columns = [
@@ -967,19 +990,19 @@ with financial_tab:
 
     st.dataframe(
         comparison[financial_columns].round(4),
-        use_container_width=True,
+        width="stretch",
         hide_index=True
     )
 
-    st.subheader("Detailed Cost Breakdown")
+    section_header("Detailed cost breakdown")
 
     st.dataframe(
         cost_breakdown.round(4),
-        use_container_width=True,
+        width="stretch",
         hide_index=True
     )
 
-    st.subheader("Pricing Sources")
+    section_header("Pricing sources")
 
     pricing_records = []
 
@@ -1010,7 +1033,7 @@ with financial_tab:
 
     st.dataframe(
         pd.DataFrame(pricing_records),
-        use_container_width=True,
+        width="stretch",
         hide_index=True
     )
 
@@ -1021,7 +1044,7 @@ with financial_tab:
 
 with performance_tab:
 
-    st.header("Performance Analysis")
+    section_header("Performance analysis")
 
     st.markdown(
         "Cost savings are evaluated alongside "
@@ -1047,18 +1070,22 @@ with performance_tab:
         color="Scaling Strategy",
         color_discrete_map=STRATEGY_COLORS,
         markers=True,
-        title="Hourly Infrastructure Utilization"
+        title="Hourly infrastructure utilization"
     )
 
     fig.add_hline(
         y=target_utilization,
         line_dash="dash",
-        annotation_text="Target utilization"
+        annotation_text="Target utilization",
+        annotation_position="top right",
+        annotation_font_size=10,
+        line_color=COLORS["warning"]
     )
 
     st.plotly_chart(
-        fig,
-        use_container_width=True
+        style_chart(fig, height=380),
+        width="stretch",
+        theme=None,
     )
 
     fig = px.line(
@@ -1068,21 +1095,25 @@ with performance_tab:
         color="Scaling Strategy",
         color_discrete_map=STRATEGY_COLORS,
         markers=True,
-        title="Hourly Demand Pressure"
+        title="Hourly demand pressure"
     )
 
     fig.add_hline(
         y=100,
         line_dash="dash",
-        annotation_text="Maximum capacity"
+        annotation_text="Maximum capacity",
+        annotation_position="top right",
+        annotation_font_size=10,
+        line_color=COLORS["danger"]
     )
 
     st.plotly_chart(
-        fig,
-        use_container_width=True
+        style_chart(fig, height=380),
+        width="stretch",
+        theme=None,
     )
 
-    st.subheader("Unmet Requests")
+    section_header("Unmet requests")
 
     fig = px.bar(
         daily,
@@ -1094,8 +1125,9 @@ with performance_tab:
     )
 
     st.plotly_chart(
-        fig,
-        use_container_width=True
+        style_chart(fig, height=380),
+        width="stretch",
+        theme=None,
     )
 
     performance_columns = [
@@ -1113,11 +1145,11 @@ with performance_tab:
 
     st.dataframe(
         comparison[performance_columns].round(4),
-        use_container_width=True,
+        width="stretch",
         hide_index=True
     )
 
-    st.subheader("Performance Evaluation Details")
+    section_header("Performance evaluation details")
 
     for strategy in STRATEGIES:
 
@@ -1152,7 +1184,7 @@ with performance_tab:
 
                 st.warning(warning)
 
-    st.subheader("Performance Violation History")
+    section_header("Performance violation history")
 
     violations = report["performance_violations"]
 
@@ -1166,7 +1198,7 @@ with performance_tab:
 
         st.dataframe(
             violations.round(4),
-            use_container_width=True,
+            width="stretch",
             hide_index=True
         )
 
@@ -1177,7 +1209,7 @@ with performance_tab:
 
 with forecast_tab:
 
-    st.header("Scheduled Scaling Forecast Analysis")
+    section_header("Scheduled scaling forecast analysis")
 
     scheduled_summary = summaries[
         "Scheduled Scaling"
@@ -1191,17 +1223,17 @@ with forecast_tab:
     col1, col2, col3, col4 = st.columns(4)
 
     col1.metric(
-        "Actual Requests",
+        "Actual requests",
         f"{forecast['Hourly Requests'].sum():,}"
     )
 
     col2.metric(
-        "Forecast Requests",
+        "Forecast requests",
         f"{forecast['Forecast Hourly Requests'].sum():,}"
     )
 
     col3.metric(
-        "Weighted Forecast Error",
+        "Weighted forecast error",
         percentage(
             scheduled_summary[
                 "weighted_absolute_percentage_error"
@@ -1210,7 +1242,7 @@ with forecast_tab:
     )
 
     col4.metric(
-        "Scheduled Unmet Requests",
+        "Scheduled unmet requests",
         f"{scheduled_summary['unmet_requests']:,}"
     )
 
@@ -1247,17 +1279,19 @@ with forecast_tab:
             "Buffered Forecast"
         ],
         markers=True,
-        title="Daily Actual vs Forecast Demand"
+        color_discrete_sequence=CHART_COLORS,
+        title="Daily actual vs forecast demand"
     )
 
     fig.update_layout(
         yaxis_title="Requests",
-        legend_title="Demand Type"
+        legend_title_text=""
     )
 
     st.plotly_chart(
-        fig,
-        use_container_width=True
+        style_chart(fig, height=380),
+        width="stretch",
+        theme=None,
     )
 
     forecast_day = st.selectbox(
@@ -1279,12 +1313,14 @@ with forecast_tab:
             "Buffered Forecast Requests"
         ],
         markers=True,
-        title="Hourly Forecast Accuracy"
+        color_discrete_sequence=CHART_COLORS,
+        title="Hourly forecast accuracy"
     )
 
     st.plotly_chart(
-        fig,
-        use_container_width=True
+        style_chart(fig, height=380),
+        width="stretch",
+        theme=None,
     )
 
     fig = px.line(
@@ -1297,19 +1333,21 @@ with forecast_tab:
         ],
         markers=True,
         line_shape="hv",
-        title="Forecast-Based Capacity Planning"
+        color_discrete_sequence=CHART_COLORS,
+        title="Forecast-based capacity planning"
     )
 
     st.plotly_chart(
-        fig,
-        use_container_width=True
+        style_chart(fig, height=380),
+        width="stretch",
+        theme=None,
     )
 
-    st.subheader("Forecast Error Details")
+    section_header("Forecast error details")
 
     st.dataframe(
         forecast.round(4),
-        use_container_width=True,
+        width="stretch",
         hide_index=True
     )
 
@@ -1320,7 +1358,7 @@ with forecast_tab:
 
 with exports_tab:
 
-    st.header("Data and Exports")
+    section_header("Data and exports")
 
     col1, col2 = st.columns(2)
 
@@ -1332,7 +1370,7 @@ with exports_tab:
 
         col2.success("Workload integrity verified")
 
-    st.subheader("Export Scaling Analysis")
+    section_header("Export scaling analysis")
 
     export_datasets = {
         "Strategy Comparison": (
@@ -1393,7 +1431,7 @@ with exports_tab:
 
     st.divider()
 
-    st.subheader("Raw Data Preview")
+    section_header("Raw data preview")
 
     preview_name = st.selectbox(
         "Select dataset",
@@ -1406,21 +1444,21 @@ with exports_tab:
 
     st.dataframe(
         preview,
-        use_container_width=True,
+        width="stretch",
         hide_index=True
     )
 
-    st.subheader("Active Configuration")
+    with st.expander("Active configuration"):
 
-    st.json(parameters)
+        st.json(parameters)
 
-    st.subheader("Scaling Assumptions")
+    section_header("Scaling assumptions")
 
     with st.expander("View assumptions"):
 
         st.json(report["assumptions"])
 
-    st.subheader("Limitations and Considerations")
+    section_header("Limitations and considerations")
 
     for warning in report["warnings"]:
 
@@ -1434,6 +1472,5 @@ with exports_tab:
 st.divider()
 
 st.caption(
-    "Cloud FinOps Platform | Module 12 — "
-    "Scaling Cost Analysis | Academic Simulation"
+    "Cloud FinOps · Scaling cost analysis · Academic simulation"
 )
