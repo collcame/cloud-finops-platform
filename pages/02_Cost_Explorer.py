@@ -523,6 +523,110 @@ with right:
 
 
 # --------------------------------------------------
+# Cost by Region
+# --------------------------------------------------
+
+st.divider()
+st.subheader("Regional Cost Analysis")
+
+region_summary = (
+    filtered_df.groupby(
+        "Region",
+        as_index=False,
+    )["CostUSD"].sum()
+    .sort_values(
+        "CostUSD",
+        ascending=False,
+    )
+)
+
+region_summary["Cost Share (%)"] = (
+    region_summary["CostUSD"] / total_cost * 100
+    if total_cost > 0
+    else 0.0
+)
+
+if is_floci:
+
+    st.info(
+        "Regional cost allocation is unavailable for "
+        "these Floci records because the current API "
+        "query does not return regional attribution."
+    )
+
+else:
+
+    col1, col2, col3 = st.columns(3)
+
+    col1.metric(
+        "Regions",
+        filtered_df["Region"].nunique(),
+    )
+
+    col2.metric(
+        "Highest-Cost Region",
+        region_summary.iloc[0]["Region"],
+    )
+
+    col3.metric(
+        "Highest Regional Expenditure",
+        format_cost(
+            region_summary.iloc[0]["CostUSD"]
+        ),
+    )
+
+    fig_regions = make_cost_chart(
+        region_summary,
+        x="Region",
+        title="Cloud Expenditure by Region",
+    )
+
+    st.plotly_chart(
+        fig_regions,
+        width="stretch",
+    )
+
+st.dataframe(
+    region_summary,
+    width="stretch",
+    hide_index=True,
+    column_config={
+        "CostUSD": st.column_config.NumberColumn(
+            "Total Cost (USD)",
+            format=(
+                "$%.10f"
+                if is_floci
+                else "$%.2f"
+            ),
+        ),
+        "Cost Share (%)": st.column_config.NumberColumn(
+            "Cost Share (%)",
+            format="%.2f%%",
+        ),
+    },
+)
+
+st.download_button(
+    label="Download Regional Cost Breakdown (CSV)",
+    data=region_summary.to_csv(index=False),
+    file_name=(
+        "floci_regional_costs.csv"
+        if is_floci
+        else "simulated_regional_costs.csv"
+    ),
+    mime="text/csv",
+    key="regional_cost_export",
+)
+
+st.caption(
+    "Regional expenditure reflects the selected date, "
+    "service, region and department filters. "
+    "Regional cost shares are calculated relative to "
+    "the total filtered expenditure."
+)
+
+
+# --------------------------------------------------
 # Period-over-Period Comparison
 # --------------------------------------------------
 
