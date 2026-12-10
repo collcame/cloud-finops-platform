@@ -1,0 +1,63 @@
+name: cloud-finops-platform
+
+services:
+
+  floci:
+    image: floci/floci@sha256:bb98b11f837bdacdda21ce6635a0773509e50aa471c35be9332a9efef502127c
+    restart: unless-stopped
+
+    environment:
+      FLOCI_STORAGE_MODE: persistent
+      FLOCI_STORAGE_PERSISTENT_PATH: /app/data
+      FLOCI_STORAGE_PRUNE_VOLUMES_ON_DELETE: "false"
+
+    volumes:
+      - floci-data:/app/data
+
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/healthcheck.sh"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 15s
+
+    networks:
+      - finops-network
+
+  finops:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    image: cloud-finops-platform:1.0.0
+    restart: unless-stopped
+
+    depends_on:
+      floci:
+        condition: service_healthy
+
+    environment:
+      FLOCI_ENDPOINT: http://floci:4566
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      STREAMLIT_BROWSER_GATHER_USAGE_STATS: "false"
+
+    ports:
+      - "127.0.0.1:${FINOPS_PORT:-8505}:8501"
+
+    volumes:
+      - finops-data:/app/data
+      - finops-reports:/app/reports
+
+    networks:
+      - finops-network
+
+networks:
+  finops-network:
+    driver: bridge
+
+volumes:
+  floci-data:
+  finops-data:
+  finops-reports:

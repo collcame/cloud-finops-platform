@@ -564,3 +564,161 @@ Sheridan College
 Developed as the Fall 2026 Cloud Economics term project at Sheridan College.
 
 The project demonstrates practical applications of cloud financial management, infrastructure optimization, financial governance, software engineering and AWS-compatible cloud emulation.
+
+## Docker Deployment (Recommended)
+
+The platform supports an isolated Docker Compose deployment containing
+the Streamlit application and a dedicated Floci AWS emulator.
+
+### Prerequisites
+
+- Docker Engine or Docker Desktop
+- Docker Compose v2
+- Git
+
+A separate Python installation is not required.
+
+### Build and Start
+
+```bash
+docker compose build finops
+docker compose up -d --wait
+docker compose ps
+```
+
+### Initialize Demonstration Resources
+
+```bash
+docker compose exec finops python -m scripts.seed_configurations
+docker compose exec finops python -m scripts.seed_budgets
+docker compose exec finops python -m scripts.seed_floci_budgets
+docker compose exec finops python -m scripts.seed_floci_resources
+```
+
+The initialization scripts can be executed repeatedly without creating
+duplicate demonstration configurations, budgets or EC2 resources.
+
+### Access the Dashboard
+
+Open the following address:
+
+```text
+http://localhost:8505
+```
+
+The dashboard is bound to localhost by default.
+
+The FINOPS_PORT environment variable can be used to override the
+default host port of 8505.
+
+### Run Automated Tests
+
+```bash
+docker compose exec finops python -m pytest -q
+```
+
+### Stop the Deployment
+
+```bash
+docker compose down
+```
+
+### Restart the Deployment
+
+```bash
+docker compose up -d --wait
+```
+
+Persistent volumes retain application and emulator state across
+container removal and recreation.
+
+Do not use `docker compose down -v` unless intentionally deleting
+all deployment volumes and their stored data.
+
+### Deployment Configuration
+
+| Component | Configuration |
+|---|---|
+| Application Image | cloud-finops-platform:1.0.0 |
+| Python Runtime | Python 3.12 Slim |
+| Streamlit Version | 1.67.0 |
+| Floci Version | 2.1.0 |
+| Floci Image | Digest-pinned |
+| Application Host Port | 8505 |
+| Application Internal Port | 8501 |
+| Floci Internal Port | 4566 |
+| Application User | Unprivileged, UID 10001 |
+| Restart Policy | unless-stopped |
+| Health Checks | Enabled for both containers |
+| Docker Socket Access | Disabled |
+| Floci Storage Mode | Persistent |
+
+### Persistent Storage
+
+| Docker Volume | Container Path | Purpose |
+|---|---|---|
+| finops-data | /app/data | SQLite databases and demonstration datasets |
+| finops-reports | /app/reports | Generated reports |
+| floci-data | /app/data | Native emulator resource state |
+
+Floci persistence is explicitly enabled using:
+
+```dotenv
+FLOCI_STORAGE_MODE=persistent
+FLOCI_STORAGE_PERSISTENT_PATH=/app/data
+FLOCI_STORAGE_PRUNE_VOLUMES_ON_DELETE=false
+```
+
+Existing application data volumes retain their initial dataset files.
+Future dataset updates may require an explicit migration procedure.
+
+### Cross-Platform Validation
+
+The platform was successfully tested in both its original Windows
+development environment and a Linux Docker container.
+
+| Metric | Windows | Linux Docker |
+|---|---:|---:|
+| Tests Passed | 1427 | 1427 |
+| Test Failures | 0 | 0 |
+| Warnings | 2 | 2 |
+| Execution Time | 46.49 seconds | 46.48 seconds |
+| Pass Rate | 100% | 100% |
+
+Additional Docker deployment validation confirmed:
+
+- Successful Linux image construction.
+- Healthy application and emulator containers.
+- Successful initialization of demonstration infrastructure.
+- Successful creation of five local departmental budgets.
+- Successful creation of five native Floci budgets.
+- Successful native EC2 resource provisioning and tagging.
+- Successful browser-based dashboard verification.
+- Successful persistence across container removal and recreation.
+- Preservation of native EC2 instance identity and resource tags.
+- Duplicate prevention during repeated initialization.
+
+### Deployment Security and Limitations
+
+The Floci emulator is accessible through the dedicated Docker network
+and does not publish its API port to the host.
+
+The application runs as an unprivileged user.
+
+The Docker socket is intentionally not mounted into Floci.
+Consequently, EC2 instances are emulated as metadata rather than
+actual running workload containers. SSH, UserData and SSM command
+execution are not available in this configuration.
+
+This is sufficient for the financial analysis, resource provisioning
+and tagging requirements of the platform.
+
+Native budget spending attribution and notification delivery remain
+unverified.
+
+The direct Python dependencies and Floci image are pinned.
+Transitive Python dependencies and the Python base image are not
+fully locked.
+
+The deployment has been validated locally using Docker Desktop.
+Independent home server deployment validation remains pending.
