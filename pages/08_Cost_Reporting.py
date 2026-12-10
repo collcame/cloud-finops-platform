@@ -3,6 +3,15 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+from services.ui_theme import (
+    apply_theme,
+    page_header,
+    section_header,
+    style_chart,
+    COLORS,
+    CHART_COLORS,
+)
+
 from services.reporting_service import (
     load_reporting_data,
     generate_management_report,
@@ -19,17 +28,18 @@ from services.pdf_report_service import (
 # ---------------------------------------------------------
 
 st.set_page_config(
-    page_title="Cost Reporting and Visualization",
-    page_icon="📊",
+    page_title="Cloud FinOps | Cost Reporting",
+    page_icon=":material/cloud:",
     layout="wide",
 )
 
-st.title("📊 Cost Reporting and Visualization")
+apply_theme()
 
-st.markdown(
-    "Generate consolidated cloud financial reports, "
-    "analyze historical spending, compare infrastructure "
-    "estimates, and evaluate optimization opportunities."
+page_header(
+    "Cost reporting",
+    "Generate consolidated financial reports, analyze spending "
+    "and evaluate infrastructure optimization opportunities.",
+    "Financial Intelligence / Cost Reporting",
 )
 
 
@@ -60,7 +70,7 @@ def display_dataframe(dataframe):
 
     st.dataframe(
         dataframe,
-        use_container_width=True,
+        width="stretch",
         hide_index=True,
     )
 
@@ -74,6 +84,7 @@ def download_csv(dataframe, label, filename, key):
         mime="text/csv",
         key=key,
         disabled=dataframe.empty,
+        width="stretch",
     )
 
 
@@ -97,7 +108,7 @@ def display_cost_chart(
         orientation="h",
         title=title,
         color=value,
-        color_continuous_scale="Blues",
+        color_continuous_scale=["#DCE6F3", COLORS["primary"]],
     )
 
     chart.update_layout(
@@ -110,8 +121,9 @@ def display_cost_chart(
     )
 
     st.plotly_chart(
-        chart,
-        use_container_width=True,
+        style_chart(chart),
+        width="stretch",
+        theme=None,
     )
 
 
@@ -119,55 +131,66 @@ def display_cost_chart(
 # Reporting Settings
 # ---------------------------------------------------------
 
-st.sidebar.header("Reporting Settings")
+with st.expander("Reporting configuration", expanded=False):
 
-data_source = st.sidebar.selectbox(
-    "Historical billing source",
-    [
-        "Simulated Billing Data",
-        "Floci Cost Explorer API",
-    ],
-)
+    source_col, comparison_col = st.columns(2)
 
-if data_source == "Floci Cost Explorer API":
+    with source_col:
+        data_source = st.selectbox(
+            "Historical billing source",
+            [
+                "Simulated Billing Data",
+                "Floci Cost Explorer API",
+            ],
+        )
 
-    retrieval_days = st.sidebar.selectbox(
-        "Billing retrieval period",
-        [30, 60, 90, 180],
-        index=1,
+        if data_source == "Floci Cost Explorer API":
+            retrieval_days = st.selectbox(
+                "Billing retrieval period",
+                [30, 60, 90, 180],
+                index=1,
+            )
+        else:
+            retrieval_days = 180
+
+    with comparison_col:
+        comparison_days = st.selectbox(
+            "Historical comparison period",
+            [7, 14, 30],
+            index=2,
+            format_func=lambda days: f"{days} days",
+        )
+
+    st.divider()
+
+    section_header("Optimization settings")
+
+    budget_col, risk_col = st.columns(2)
+
+    with budget_col:
+        monthly_budget = st.number_input(
+            "Monthly optimization budget (USD)",
+            min_value=1.0,
+            value=5000.0,
+            step=100.0,
+        )
+
+    with risk_col:
+        maximum_risk = st.selectbox(
+            "Maximum implementation risk",
+            ["Low", "Medium", "High"],
+            index=1,
+        )
+
+    st.caption(
+        "Optimization settings apply to the independent "
+        "synthetic infrastructure portfolio."
     )
 
-else:
-
-    retrieval_days = 180
-
-comparison_days = st.sidebar.selectbox(
-    "Historical comparison period",
-    [7, 14, 30],
-    index=2,
-)
-
-st.sidebar.divider()
-
-st.sidebar.subheader("Optimization Settings")
-
-monthly_budget = st.sidebar.number_input(
-    "Monthly optimization budget (USD)",
-    min_value=1.0,
-    value=5000.0,
-    step=100.0,
-)
-
-maximum_risk = st.sidebar.selectbox(
-    "Maximum implementation risk",
-    ["Low", "Medium", "High"],
-    index=1,
-)
-
-st.sidebar.caption(
-    "Optimization settings apply to the independent "
-    "synthetic infrastructure portfolio."
-)
+    refresh_billing = st.button(
+        "Refresh billing data",
+        icon=":material/refresh:",
+    )
 
 
 # ---------------------------------------------------------
@@ -183,10 +206,7 @@ def get_reporting_data(source, days):
     )
 
 
-if st.sidebar.button(
-    "Refresh billing data",
-    use_container_width=True,
-):
+if refresh_billing:
 
     get_reporting_data.clear()
 
@@ -217,37 +237,6 @@ except Exception as error:
 # Historical Reporting Filters
 # ---------------------------------------------------------
 
-st.sidebar.divider()
-
-st.sidebar.subheader("Historical Billing Filters")
-
-start_date = None
-end_date = None
-
-if not billing_data.empty:
-
-    minimum_date = billing_data["Date"].min().date()
-    maximum_date = billing_data["Date"].max().date()
-
-    selected_dates = st.sidebar.date_input(
-        "Reporting date range",
-        value=(minimum_date, maximum_date),
-        min_value=minimum_date,
-        max_value=maximum_date,
-        key=f"report_dates_{data_source}_{retrieval_days}",
-    )
-
-    if len(selected_dates) != 2:
-
-        st.info(
-            "Select both a start date and an end date."
-        )
-
-        st.stop()
-
-    start_date, end_date = selected_dates
-
-
 def create_category_filter(column, label):
 
     options = sorted(
@@ -257,7 +246,7 @@ def create_category_filter(column, label):
         .tolist()
     )
 
-    return st.sidebar.multiselect(
+    return st.multiselect(
         label,
         options=options,
         default=options,
@@ -265,31 +254,63 @@ def create_category_filter(column, label):
     )
 
 
-selected_services = create_category_filter(
-    "Service",
-    "Services",
-)
+start_date = None
+end_date = None
 
-selected_regions = create_category_filter(
-    "Region",
-    "Regions",
-)
+with st.expander("Historical billing filters", expanded=False):
 
-selected_departments = create_category_filter(
-    "Department",
-    "Departments",
-)
+    if not billing_data.empty:
 
-selected_projects = create_category_filter(
-    "Project",
-    "Projects",
-)
+        minimum_date = billing_data["Date"].min().date()
+        maximum_date = billing_data["Date"].max().date()
 
-st.sidebar.caption(
-    "These filters affect historical billing only. "
-    "Infrastructure estimates and optimization projections "
-    "remain independent."
-)
+        selected_dates = st.date_input(
+            "Reporting date range",
+            value=(minimum_date, maximum_date),
+            min_value=minimum_date,
+            max_value=maximum_date,
+            key=f"report_dates_{data_source}_{retrieval_days}",
+        )
+
+        if len(selected_dates) != 2:
+            st.info("Select both a start date and an end date.")
+            st.stop()
+
+        start_date, end_date = selected_dates
+
+    service_col, region_col = st.columns(2)
+
+    with service_col:
+        selected_services = create_category_filter(
+            "Service",
+            "Services",
+        )
+
+    with region_col:
+        selected_regions = create_category_filter(
+            "Region",
+            "Regions",
+        )
+
+    department_col, project_col = st.columns(2)
+
+    with department_col:
+        selected_departments = create_category_filter(
+            "Department",
+            "Departments",
+        )
+
+    with project_col:
+        selected_projects = create_category_filter(
+            "Project",
+            "Projects",
+        )
+
+    st.caption(
+        "These filters affect historical billing only. "
+        "Infrastructure estimates and optimization projections "
+        "remain independent."
+    )
 
 
 # ---------------------------------------------------------
@@ -340,7 +361,7 @@ optimization_summary = optimization["summary"]
 # Data Transparency
 # ---------------------------------------------------------
 
-st.info(
+st.caption(
     "Historical billing, saved infrastructure estimates, "
     "and optimization projections represent independent "
     "financial scenarios. Their costs must not be added "
@@ -364,11 +385,11 @@ st.caption(
     optimization_tab,
     exports_tab,
 ) = st.tabs([
-    "Executive Overview",
-    "Historical Spending",
-    "Infrastructure Estimates",
-    "Optimization Analysis",
-    "Report Exports",
+    "Overview",
+    "Historical spending",
+    "Infrastructure estimates",
+    "Optimization",
+    "Exports & methodology",
 ])
 
 
@@ -378,9 +399,9 @@ st.caption(
 
 with overview_tab:
 
-    st.header("Executive Management Overview")
+    section_header("Executive overview")
 
-    st.subheader("Historical Billing")
+    section_header("Historical billing")
 
     st.caption(
         "Data source: "
@@ -462,7 +483,7 @@ with overview_tab:
 
     st.divider()
 
-    st.subheader("Infrastructure Estimates")
+    section_header("Infrastructure estimates")
 
     st.caption(
         infrastructure["data_source"]
@@ -501,7 +522,7 @@ with overview_tab:
 
     st.divider()
 
-    st.subheader("Optimization Scenario")
+    section_header("Optimization scenario")
 
     st.caption(
         optimization["data_source"]
@@ -615,9 +636,9 @@ with overview_tab:
         text_auto=".2f",
         title="Monthly Infrastructure Cost Comparison",
         color_discrete_map={
-            "Baseline": "#64748B",
-            "Monthly Budget": "#2563EB",
-            "Optimized": "#15803D",
+            "Baseline": COLORS["muted"],
+            "Monthly Budget": COLORS["primary"],
+            "Optimized": COLORS["success"],
         },
     )
 
@@ -626,8 +647,9 @@ with overview_tab:
     )
 
     st.plotly_chart(
-        figure,
-        use_container_width=True,
+        style_chart(figure),
+        width="stretch",
+        theme=None,
     )
 
 
@@ -637,7 +659,7 @@ with overview_tab:
 
 with historical_tab:
 
-    st.header("Historical Spending Analysis")
+    section_header("Historical spending analysis")
 
     st.caption(
         f"Selected source: {data_source}"
@@ -675,7 +697,7 @@ with historical_tab:
             ),
         )
 
-        st.subheader("Daily Spending Trend")
+        section_header("Daily spending trend")
 
         daily_costs = historical["daily_costs"]
 
@@ -694,8 +716,9 @@ with historical_tab:
         )
 
         st.plotly_chart(
-            daily_chart,
-            use_container_width=True,
+            style_chart(daily_chart),
+            width="stretch",
+            theme=None,
         )
 
         cumulative_chart = px.area(
@@ -706,11 +729,12 @@ with historical_tab:
         )
 
         st.plotly_chart(
-            cumulative_chart,
-            use_container_width=True,
+            style_chart(cumulative_chart),
+            width="stretch",
+            theme=None,
         )
 
-        st.subheader("Monthly Spending Trend")
+        section_header("Monthly spending trend")
 
         monthly_costs = historical["monthly_costs"]
 
@@ -721,7 +745,7 @@ with historical_tab:
             color="Complete Month",
             title="Monthly Spending by Calendar Month",
             color_discrete_map={
-                True: "#2563EB",
+                True: COLORS["primary"],
                 False: "#94A3B8",
             },
             hover_data=[
@@ -732,8 +756,9 @@ with historical_tab:
         )
 
         st.plotly_chart(
-            monthly_chart,
-            use_container_width=True,
+            style_chart(monthly_chart),
+            width="stretch",
+            theme=None,
         )
 
         st.caption(
@@ -743,7 +768,7 @@ with historical_tab:
 
         display_dataframe(monthly_costs)
 
-        st.subheader("Historical Period Comparison")
+        section_header("Historical period comparison")
 
         comparison = historical["period_comparison"]
 
@@ -783,8 +808,9 @@ with historical_tab:
             )
 
             st.plotly_chart(
-                figure,
-                use_container_width=True,
+                style_chart(figure),
+                width="stretch",
+                theme=None,
             )
 
             display_dataframe(period_data)
@@ -794,7 +820,7 @@ with historical_tab:
                 "outside the selected reporting window."
             )
 
-        st.subheader("Cost Breakdown")
+        section_header("Cost breakdown")
 
         breakdown_options = {
             "Service": "service_breakdown",
@@ -824,7 +850,7 @@ with historical_tab:
 
         display_dataframe(breakdown)
 
-        st.subheader("Detailed Billing Records")
+        section_header("Detailed billing records")
 
         display_dataframe(
             historical["billing_records"]
@@ -837,7 +863,7 @@ with historical_tab:
 
 with infrastructure_tab:
 
-    st.header("Infrastructure Cost Estimates")
+    section_header("Infrastructure cost estimates")
 
     st.caption(
         infrastructure["data_source"]
@@ -872,8 +898,9 @@ with infrastructure_tab:
         )
 
         st.plotly_chart(
-            figure,
-            use_container_width=True,
+            style_chart(figure),
+            width="stretch",
+            theme=None,
         )
 
         configurations = {
@@ -962,7 +989,7 @@ with infrastructure_tab:
 
         display_dataframe(breakdown)
 
-        st.subheader("Pricing Source Breakdown")
+        section_header("Pricing source breakdown")
 
         pricing_breakdown = (
             generate_configuration_breakdown(
@@ -988,13 +1015,14 @@ with infrastructure_tab:
             )
 
             st.plotly_chart(
-                figure,
-                use_container_width=True,
+                style_chart(figure),
+                width="stretch",
+                theme=None,
             )
 
         display_dataframe(pricing_breakdown)
 
-        st.subheader("Detailed Cost Components")
+        section_header("Detailed cost components")
 
         display_dataframe(
             estimate["breakdown"]
@@ -1002,7 +1030,7 @@ with infrastructure_tab:
 
         if infrastructure["warnings"]:
 
-            st.subheader("Estimation Warnings")
+            section_header("Estimation warnings")
 
             for warning in infrastructure["warnings"]:
 
@@ -1015,7 +1043,7 @@ with infrastructure_tab:
 
 with optimization_tab:
 
-    st.header("Cost Optimization Analysis")
+    section_header("Optimization analysis")
 
     st.caption(
         optimization["data_source"]
@@ -1051,7 +1079,7 @@ with optimization_tab:
         ),
     )
 
-    st.subheader("Budget Compliance")
+    section_header("Budget compliance")
 
     display_dataframe(
         optimization["budget_comparison"]
@@ -1073,7 +1101,7 @@ with optimization_tab:
         ),
     )
 
-    st.subheader("Optimization Target")
+    section_header("Optimization target")
 
     target_percentage = optimization_summary[
         "target_percentage"
@@ -1122,7 +1150,7 @@ with optimization_tab:
         ),
     )
 
-    st.subheader("Recommendation Status")
+    section_header("Recommendation status")
 
     status = optimization[
         "recommendation_status"
@@ -1142,13 +1170,14 @@ with optimization_tab:
     )
 
     st.plotly_chart(
-        status_chart,
-        use_container_width=True,
+        style_chart(status_chart),
+        width="stretch",
+        theme=None,
     )
 
     display_dataframe(status)
 
-    st.subheader("Savings by Optimization Category")
+    section_header("Savings by optimization category")
 
     category_savings = optimization[
         "category_savings"
@@ -1163,7 +1192,7 @@ with optimization_tab:
 
     display_dataframe(category_savings)
 
-    st.subheader("Selected Recommendations")
+    section_header("Selected recommendations")
 
     selected = optimization[
         "selected_recommendations"
@@ -1263,19 +1292,19 @@ with optimization_tab:
                     recommendation["Evidence Source"]
                 )
 
-    st.subheader("Service-Level Optimization")
+    section_header("Service-level optimization")
 
     display_dataframe(
         optimization["service_summary"]
     )
 
-    st.subheader("Department-Level Optimization")
+    section_header("Department-level optimization")
 
     display_dataframe(
         optimization["department_summary"]
     )
 
-    st.subheader("Optimization Coverage")
+    section_header("Optimization coverage")
 
     col1, col2, col3 = st.columns(3)
 
@@ -1324,14 +1353,14 @@ with optimization_tab:
 
 with exports_tab:
 
-    st.header("Management Report Exports")
+    section_header("Management report exports")
 
     st.markdown(
         "Download a consolidated PDF management report "
         "or individual CSV datasets for further analysis."
     )
 
-    st.subheader("PDF Management Report")
+    section_header("PDF management report")
 
     st.write(
         "The PDF includes the executive summary, historical "
@@ -1367,7 +1396,7 @@ with exports_tab:
 
     st.divider()
 
-    st.subheader("Historical Billing CSV Exports")
+    section_header("Historical billing CSV exports")
 
     historical_exports = [
         (
@@ -1425,7 +1454,7 @@ with exports_tab:
 
     st.divider()
 
-    st.subheader("Infrastructure CSV Exports")
+    section_header("Infrastructure CSV exports")
 
     col1, col2 = st.columns(2)
 
@@ -1449,7 +1478,7 @@ with exports_tab:
 
     st.divider()
 
-    st.subheader("Optimization CSV Exports")
+    section_header("Optimization CSV exports")
 
     optimization_exports = [
         (
@@ -1518,7 +1547,7 @@ with exports_tab:
 
     st.divider()
 
-    st.subheader("Data Sources and Methodology")
+    section_header("Data sources and methodology")
 
     provenance = pd.DataFrame([
         {
@@ -1531,13 +1560,13 @@ with exports_tab:
             ),
         },
         {
-            "Reporting Component": "Infrastructure Estimates",
+            "Reporting Component": "Infrastructure estimates",
             "Data Source": metadata[
                 "infrastructure_data_source"
             ],
         },
         {
-            "Reporting Component": "Optimization Analysis",
+            "Reporting Component": "Optimization",
             "Data Source": metadata[
                 "optimization_data_source"
             ],
@@ -1578,7 +1607,5 @@ with exports_tab:
 st.divider()
 
 st.caption(
-    "Cloud FinOps Platform | Module 8 — "
-    "Cost Reporting and Visualization | "
-    "Academic Financial Analysis | USD"
+    "Cloud FinOps · Cost reporting · USD"
 )

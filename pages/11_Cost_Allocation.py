@@ -2,6 +2,15 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
+from services.ui_theme import (
+    apply_theme,
+    page_header,
+    section_header,
+    style_chart,
+    COLORS,
+    CHART_COLORS,
+)
+
 from services.tagging_service import (
     load_tagging_assumptions,
     load_tagging_billing_data,
@@ -20,25 +29,23 @@ from services.tagging_service import (
 # ---------------------------------------------------------
 
 st.set_page_config(
-    page_title="Cost Allocation and Tagging",
-    page_icon="🏷️",
-    layout="wide"
+    page_title="Cloud FinOps | Cost Allocation",
+    page_icon=":material/cloud:",
+    layout="wide",
 )
 
-st.title("🏷️ Cost Allocation and Tagging")
+apply_theme()
 
-st.markdown(
-    """
-    Analyze cloud expenditure using resource tags, evaluate
-    tagging compliance, manage financial accountability,
-    and generate departmental showback and chargeback reports.
-    """
+page_header(
+    "Cost allocation",
+    "Manage resource tags, evaluate financial accountability "
+    "and allocate cloud expenditure across organizational units.",
+    "Financial Governance / Cost Allocation",
 )
 
-st.info(
-    "This module uses synthetic historical billing data and "
-    "a persistent demonstration tagging inventory. "
-    "Tag changes are stored locally in SQLite."
+st.caption(
+    "Synthetic historical billing · Persistent tagging inventory "
+    "· Tag changes stored in SQLite"
 )
 
 
@@ -60,7 +67,7 @@ def display_table(data):
 
     st.dataframe(
         data,
-        use_container_width=True,
+        width="stretch",
         hide_index=True
     )
 
@@ -73,7 +80,7 @@ def download_csv(data, label, filename, key):
         file_name=filename,
         mime="text/csv",
         key=key,
-        use_container_width=True
+        width="stretch"
     )
 
 
@@ -131,87 +138,91 @@ department_cost_centers = assumptions[
 # Sidebar Filters
 # ---------------------------------------------------------
 
-st.sidebar.header("Cost Allocation Filters")
+with st.expander("Allocation configuration", expanded=False):
 
-st.sidebar.caption(
-    "These filters affect financial analysis only. "
-    "Inventory compliance always covers the complete inventory."
-)
-
-minimum_date = billing["Date"].min().date()
-
-maximum_date = billing["Date"].max().date()
-
-selected_dates = st.sidebar.date_input(
-    "Billing Date Range",
-    value=(minimum_date, maximum_date),
-    min_value=minimum_date,
-    max_value=maximum_date,
-    key="tagging_date_range"
-)
-
-if len(selected_dates) != 2:
-
-    st.warning(
-        "Select both a start date and an end date."
+    st.caption(
+        "Financial filters affect expenditure analysis only. "
+        "Compliance always covers the complete inventory."
     )
 
-    st.stop()
+    minimum_date = billing["Date"].min().date()
+    maximum_date = billing["Date"].max().date()
 
-start_date, end_date = selected_dates
+    date_col, method_col = st.columns(2)
 
-available_services = sorted(
-    billing["Service"].unique().tolist()
-)
+    with date_col:
+        selected_dates = st.date_input(
+            "Billing date range",
+            value=(minimum_date, maximum_date),
+            min_value=minimum_date,
+            max_value=maximum_date,
+            key="tagging_date_range",
+        )
 
-available_regions = sorted(
-    billing["Region"].unique().tolist()
-)
+    if len(selected_dates) != 2:
+        st.warning("Select a complete billing date range.")
+        st.stop()
 
-available_resources = sorted(
-    billing["ResourceId"].unique().tolist()
-)
+    start_date, end_date = selected_dates
 
-selected_services = st.sidebar.multiselect(
-    "Services",
-    options=available_services,
-    default=available_services,
-    key="tagging_services"
-)
+    with method_col:
+        allocation_method = st.selectbox(
+            "Chargeback method",
+            options=["Direct", "Proportional"],
+            help=(
+                "Direct retains unallocated expenditure separately. "
+                "Proportional redistributes it according to existing "
+                "departmental expenditure shares."
+            ),
+        )
 
-selected_regions = st.sidebar.multiselect(
-    "Regions",
-    options=available_regions,
-    default=available_regions,
-    key="tagging_regions"
-)
-
-selected_resources = st.sidebar.multiselect(
-    "Billing Resources",
-    options=available_resources,
-    default=available_resources,
-    key="tagging_billing_resources"
-)
-
-allocation_method = st.sidebar.selectbox(
-    "Chargeback Method",
-    options=[
-        "Direct",
-        "Proportional"
-    ],
-    help=(
-        "Direct retains unallocated expenditure separately. "
-        "Proportional redistributes it according to existing "
-        "departmental expenditure shares."
+    available_services = sorted(
+        billing["Service"].unique().tolist()
     )
+
+    available_regions = sorted(
+        billing["Region"].unique().tolist()
+    )
+
+    available_resources = sorted(
+        billing["ResourceId"].unique().tolist()
+    )
+
+    service_col, region_col = st.columns(2)
+
+    with service_col:
+        selected_services = st.multiselect(
+            "Services",
+            options=available_services,
+            default=available_services,
+            key="tagging_services",
+        )
+
+    with region_col:
+        selected_regions = st.multiselect(
+            "Regions",
+            options=available_regions,
+            default=available_regions,
+            key="tagging_regions",
+        )
+
+    selected_resources = st.multiselect(
+        "Billing resources",
+        options=available_resources,
+        default=available_resources,
+        key="tagging_billing_resources",
+    )
+
+    if st.button(
+        "Refresh allocation report",
+        icon=":material/refresh:",
+    ):
+        st.rerun()
+
+st.caption(
+    f"Billing period: {start_date} to {end_date} "
+    f"· Chargeback: {allocation_method} · Currency: USD"
 )
-
-if st.sidebar.button(
-    "Refresh Tagging Report",
-    use_container_width=True
-):
-
-    st.rerun()
 
 
 # ---------------------------------------------------------
@@ -274,12 +285,12 @@ if not summary["has_billing_data"]:
     chargeback_tab,
     exports_tab
 ) = st.tabs([
-    "Executive Overview",
-    "Resource Tag Management",
-    "Tagging Compliance",
-    "Cost Allocation",
-    "Showback and Chargeback",
-    "Data and Exports"
+    "Overview",
+    "Manage tags",
+    "Compliance",
+    "Allocation",
+    "Showback & chargeback",
+    "Exports & methodology"
 ])
 
 
@@ -289,77 +300,65 @@ if not summary["has_billing_data"]:
 
 with overview_tab:
 
-    st.header("Executive Overview")
+    section_header("Financial governance overview")
 
-    st.subheader(
-        summary["organization"]
-    )
-
-    st.caption(
-        f"Selected billing period: "
-        f"{start_date} to {end_date} | "
-        f"Currency: {summary['currency']}"
-    )
+    st.caption(summary["organization"])
 
     col1, col2, col3, col4 = st.columns(4)
 
     col1.metric(
-        "Historical Expenditure",
-        format_currency(
-            summary["total_cost"]
-        )
+        "Historical expenditure",
+        format_currency(summary["total_cost"]),
     )
 
     col2.metric(
-        "Inventory Resources",
-        summary["inventory_resource_count"]
+        "Fully allocated cost",
+        format_currency(summary["fully_allocated_cost"]),
     )
 
     col3.metric(
-        "Resource Compliance",
+        "Resource compliance",
         format_percentage(
             summary["resource_compliance_percentage"]
-        )
+        ),
     )
 
     col4.metric(
-        "Cost-Weighted Compliance",
+        "Cost-weighted compliance",
         format_percentage(
             summary["cost_weighted_compliance_percentage"]
+        ),
+    )
+
+    with st.expander("Additional governance metrics"):
+
+        col1, col2, col3, col4 = st.columns(4)
+
+        col1.metric(
+            "Inventory resources",
+            summary["inventory_resource_count"],
         )
-    )
 
-    col1, col2, col3, col4 = st.columns(4)
-
-    col1.metric(
-        "Fully Allocated Cost",
-        format_currency(
-            summary["fully_allocated_cost"]
+        col2.metric(
+            "Noncompliant cost",
+            format_currency(summary["noncompliant_cost"]),
         )
-    )
 
-    col2.metric(
-        "Noncompliant Cost",
-        format_currency(
-            summary["noncompliant_cost"]
+        col3.metric(
+            "Valid tag coverage",
+            format_percentage(
+                summary["valid_tag_coverage_percentage"]
+            ),
         )
-    )
 
-    col3.metric(
-        "Valid Tag Coverage",
-        format_percentage(
-            summary["valid_tag_coverage_percentage"]
+        col4.metric(
+            "Remediation issues",
+            summary["remediation_issue_count"],
         )
-    )
-
-    col4.metric(
-        "Remediation Issues",
-        summary["remediation_issue_count"]
-    )
 
     st.divider()
 
-    st.subheader("Organizational Tagging Target")
+    section_header("Organizational tagging target")
 
     target = summary[
         "compliance_target_percentage"
@@ -397,7 +396,7 @@ with overview_tab:
 
     with left:
 
-        st.subheader("Resource Compliance Distribution")
+        section_header("Resource compliance distribution")
 
         status_data = compliance["status_summary"]
 
@@ -407,18 +406,26 @@ with overview_tab:
                 status_data,
                 names="Compliance Status",
                 values="Resource Count",
+                color="Compliance Status",
+                color_discrete_map={
+                    "Compliant": COLORS["success"],
+                    "Partially Tagged": "#D4A373",
+                    "Invalid Tags": COLORS["danger"],
+                    "Untagged": COLORS["muted"],
+                },
                 hole=0.45
             )
 
             st.plotly_chart(
-                fig,
-                use_container_width=True,
-                key="tagging_overview_resource_pie"
+                style_chart(fig, height=380),
+                width="stretch",
+                theme=None,
+                key="tagging_overview_resource_pie",
             )
 
     with right:
 
-        st.subheader("Financial Allocation Completeness")
+        section_header("Financial allocation completeness")
 
         completeness = pd.DataFrame({
             "Allocation": [
@@ -439,13 +446,20 @@ with overview_tab:
                 completeness,
                 names="Allocation",
                 values="Cost (USD)",
+                color="Allocation",
+                color_discrete_map={
+                    "Fully Allocated": COLORS["success"],
+                    "Partially Allocated": "#D4A373",
+                    "Completely Unallocated": COLORS["danger"],
+                },
                 hole=0.45
             )
 
             st.plotly_chart(
-                fig,
-                use_container_width=True,
-                key="tagging_overview_financial_pie"
+                style_chart(fig, height=380),
+                width="stretch",
+                theme=None,
+                key="tagging_overview_financial_pie",
             )
 
         else:
@@ -454,7 +468,7 @@ with overview_tab:
                 "No positive expenditure is available."
             )
 
-    st.subheader("Allocation Coverage by Tag")
+    section_header("Allocation coverage by tag")
 
     fig = px.bar(
         coverage,
@@ -462,6 +476,10 @@ with overview_tab:
         y=[
             "Allocated Cost (USD)",
             "Unallocated Cost (USD)"
+        ],
+        color_discrete_sequence=[
+            COLORS["primary"],
+            "#D4A373",
         ],
         barmode="stack",
         labels={
@@ -471,9 +489,10 @@ with overview_tab:
     )
 
     st.plotly_chart(
-        fig,
-        use_container_width=True,
-        key="tagging_overview_coverage_bar"
+        style_chart(fig, height=380),
+        width="stretch",
+        theme=None,
+        key="tagging_overview_coverage_bar",
     )
 
     strongest = summary[
@@ -489,7 +508,7 @@ with overview_tab:
         left, right = st.columns(2)
 
         left.metric(
-            "Strongest Allocation Dimension",
+            "Strongest allocation dimension",
             strongest["dimension"],
             delta=format_percentage(
                 strongest["coverage_percentage"]
@@ -498,7 +517,7 @@ with overview_tab:
         )
 
         right.metric(
-            "Weakest Allocation Dimension",
+            "Weakest allocation dimension",
             weakest["dimension"],
             delta=format_percentage(
                 weakest["coverage_percentage"]
@@ -527,14 +546,14 @@ with overview_tab:
 
 with management_tab:
 
-    st.header("Resource Tag Management")
+    section_header("Resource tag management")
 
     st.caption(
         "Changes are saved persistently in SQLite and "
         "reflected immediately in subsequent reports."
     )
 
-    st.subheader("Resource Inventory")
+    section_header("Resource inventory")
 
     inventory_columns = [
         "Resource ID",
@@ -593,11 +612,11 @@ with management_tab:
         )
 
         col3.metric(
-            "Current Tags",
+            "Current tags",
             len(resource_tags)
         )
 
-        st.subheader("Current Resource Tags")
+        section_header("Current resource tags")
 
         current_tags = pd.DataFrame(
             [
@@ -631,172 +650,173 @@ with management_tab:
         # Add or Update Individual Tag
         # -------------------------------------------------
 
-        st.subheader("Add or Update a Tag")
+        with st.expander("Add or update a tag", expanded=False):
 
-        tag_options = list(
-            dict.fromkeys(
-                required_tags
-                + list(resource_tags.keys())
-                + ["Custom Tag"]
-            )
-        )
-
-        selected_tag = st.selectbox(
-            "Tag Key",
-            options=tag_options,
-            key=f"tag_key_{selected_resource_id}"
-        )
-
-        with st.form(
-            f"set_tag_form_{selected_resource_id}"
-        ):
-
-            if selected_tag == "Custom Tag":
-
-                tag_key = st.text_input(
-                    "Custom Tag Key"
+            tag_options = list(
+                dict.fromkeys(
+                    required_tags
+                    + list(resource_tags.keys())
+                    + ["Custom Tag"]
                 )
-
-            else:
-
-                tag_key = selected_tag
-
-            existing_value = resource_tags.get(
-                tag_key,
-                ""
             )
 
-            if tag_key in allowed_values:
-
-                options = allowed_values[tag_key]
-
-                default_index = (
-                    options.index(existing_value)
-                    if existing_value in options
-                    else 0
-                )
-
-                tag_value = st.selectbox(
-                    "Tag Value",
-                    options=options,
-                    index=default_index,
-                    key=(
-                        f"tag_value_{selected_resource_id}"
-                        f"_{tag_key}"
-                    )
-                )
-
-            else:
-
-                tag_value = st.text_input(
-                    "Tag Value",
-                    value=existing_value,
-                    key=(
-                        f"tag_value_{selected_resource_id}"
-                        f"_{tag_key}"
-                    )
-                )
-
-            if tag_key == "CostCenter":
-
-                department = resource_tags.get(
-                    "Department"
-                )
-
-                expected_center = (
-                    department_cost_centers.get(
-                        department
-                    )
-                )
-
-                if expected_center:
-
-                    st.caption(
-                        f"Expected cost center for "
-                        f"{department}: {expected_center}"
-                    )
-
-            submitted = st.form_submit_button(
-                "Save Tag"
+            selected_tag = st.selectbox(
+                "Tag Key",
+                options=tag_options,
+                key=f"tag_key_{selected_resource_id}"
             )
 
-            if submitted:
+            with st.form(
+                f"set_tag_form_{selected_resource_id}"
+            ):
 
-                try:
+                if selected_tag == "Custom Tag":
 
-                    result = set_resource_tag(
-                        selected_resource_id,
-                        tag_key,
-                        tag_value
+                    tag_key = st.text_input(
+                        "Custom Tag Key"
                     )
 
-                    show_operation_result(
-                        f"Tag {result['action'].lower()}: "
-                        f"{result['tag_key']} = "
-                        f"{result['tag_value']}"
+                else:
+
+                    tag_key = selected_tag
+
+                existing_value = resource_tags.get(
+                    tag_key,
+                    ""
+                )
+
+                if tag_key in allowed_values:
+
+                    options = allowed_values[tag_key]
+
+                    default_index = (
+                        options.index(existing_value)
+                        if existing_value in options
+                        else 0
                     )
 
-                except Exception as error:
+                    tag_value = st.selectbox(
+                        "Tag Value",
+                        options=options,
+                        index=default_index,
+                        key=(
+                            f"tag_value_{selected_resource_id}"
+                            f"_{tag_key}"
+                        )
+                    )
 
-                    st.error(str(error))
+                else:
+
+                    tag_value = st.text_input(
+                        "Tag Value",
+                        value=existing_value,
+                        key=(
+                            f"tag_value_{selected_resource_id}"
+                            f"_{tag_key}"
+                        )
+                    )
+
+                if tag_key == "CostCenter":
+
+                    department = resource_tags.get(
+                        "Department"
+                    )
+
+                    expected_center = (
+                        department_cost_centers.get(
+                            department
+                        )
+                    )
+
+                    if expected_center:
+
+                        st.caption(
+                            f"Expected cost center for "
+                            f"{department}: {expected_center}"
+                        )
+
+                submitted = st.form_submit_button(
+                    "Save tag",
+                    type="primary",
+                )
+
+                if submitted:
+
+                    try:
+
+                        result = set_resource_tag(
+                            selected_resource_id,
+                            tag_key,
+                            tag_value
+                        )
+
+                        show_operation_result(
+                            f"Tag {result['action'].lower()}: "
+                            f"{result['tag_key']} = "
+                            f"{result['tag_value']}"
+                        )
+
+                    except Exception as error:
+
+                        st.error(str(error))
 
         # -------------------------------------------------
         # Delete Individual Tag
         # -------------------------------------------------
 
-        st.subheader("Delete a Tag")
+        with st.expander("Delete a tag", expanded=False):
 
-        if resource_tags:
+            if resource_tags:
 
-            with st.form(
-                f"delete_tag_form_{selected_resource_id}"
-            ):
+                with st.form(
+                    f"delete_tag_form_{selected_resource_id}"
+                ):
 
-                delete_key = st.selectbox(
-                    "Tag to Delete",
-                    options=sorted(resource_tags)
-                )
+                    delete_key = st.selectbox(
+                        "Tag to Delete",
+                        options=sorted(resource_tags)
+                    )
 
-                confirm_delete = st.checkbox(
-                    "Confirm tag deletion"
-                )
+                    confirm_delete = st.checkbox(
+                        "Confirm tag deletion"
+                    )
 
-                delete_submitted = st.form_submit_button(
-                    "Delete Tag"
-                )
+                    delete_submitted = st.form_submit_button(
+                        "Delete tag"
+                    )
 
-                if delete_submitted:
+                    if delete_submitted:
 
-                    if not confirm_delete:
+                        if not confirm_delete:
 
-                        st.warning(
-                            "Confirm deletion before proceeding."
-                        )
-
-                    else:
-
-                        try:
-
-                            result = delete_resource_tag(
-                                selected_resource_id,
-                                delete_key
+                            st.warning(
+                                "Confirm deletion before proceeding."
                             )
 
-                            show_operation_result(
-                                f"Tag operation: "
-                                f"{result['action']} — "
-                                f"{delete_key}"
-                            )
+                        else:
 
-                        except Exception as error:
+                            try:
 
-                            st.error(str(error))
+                                result = delete_resource_tag(
+                                    selected_resource_id,
+                                    delete_key
+                                )
 
-        else:
+                                show_operation_result(
+                                    f"Tag operation: "
+                                    f"{result['action']} — "
+                                    f"{delete_key}"
+                                )
 
-            st.info(
-                "There are no tags to delete."
-            )
+                            except Exception as error:
+
+                                st.error(str(error))
+
+            else:
+
+                st.info(
+                    "There are no tags to delete."
+                )
 
         # -------------------------------------------------
         # Update Required Tags Together
@@ -804,105 +824,105 @@ with management_tab:
 
         st.divider()
 
-        st.subheader("Update Required Tags Together")
+        with st.expander("Update required tags together", expanded=False):
 
-        st.caption(
-            "Update all five required tags in one operation. "
-            "Existing custom tags are preserved."
-        )
+            st.caption(
+                "Update all five required tags in one operation. "
+                "Existing custom tags are preserved."
+            )
 
-        with st.form(
-            f"bulk_tag_form_{selected_resource_id}"
-        ):
+            with st.form(
+                f"bulk_tag_form_{selected_resource_id}"
+            ):
 
-            replacement_tags = {
-                key: value
-                for key, value in resource_tags.items()
-                if key not in required_tags
-            }
+                replacement_tags = {
+                    key: value
+                    for key, value in resource_tags.items()
+                    if key not in required_tags
+                }
 
-            for tag in required_tags:
+                for tag in required_tags:
 
-                existing = resource_tags.get(
-                    tag,
-                    ""
+                    existing = resource_tags.get(
+                        tag,
+                        ""
+                    )
+
+                    if tag in allowed_values:
+
+                        options = [
+                            "",
+                            *allowed_values[tag]
+                        ]
+
+                        if existing and existing not in options:
+
+                            options.append(existing)
+
+                        selected_value = st.selectbox(
+                            tag,
+                            options=options,
+                            index=options.index(existing),
+                            format_func=lambda value: (
+                                value if value else "Not Assigned"
+                            ),
+                            key=(
+                                f"bulk_{selected_resource_id}_{tag}"
+                            )
+                        )
+
+                    else:
+
+                        selected_value = st.text_input(
+                            tag,
+                            value=existing,
+                            key=(
+                                f"bulk_{selected_resource_id}_{tag}"
+                            )
+                        )
+
+                    if selected_value.strip():
+
+                        replacement_tags[tag] = (
+                            selected_value.strip()
+                        )
+
+                confirm_replace = st.checkbox(
+                    "Confirm replacement of required tags"
                 )
 
-                if tag in allowed_values:
+                replace_submitted = st.form_submit_button(
+                    "Save required tags",
+                    type="primary",
+                )
 
-                    options = [
-                        "",
-                        *allowed_values[tag]
-                    ]
+                if replace_submitted:
 
-                    if existing and existing not in options:
+                    if not confirm_replace:
 
-                        options.append(existing)
-
-                    selected_value = st.selectbox(
-                        tag,
-                        options=options,
-                        index=options.index(existing),
-                        format_func=lambda value: (
-                            value if value else "Not Assigned"
-                        ),
-                        key=(
-                            f"bulk_{selected_resource_id}_{tag}"
-                        )
-                    )
-
-                else:
-
-                    selected_value = st.text_input(
-                        tag,
-                        value=existing,
-                        key=(
-                            f"bulk_{selected_resource_id}_{tag}"
-                        )
-                    )
-
-                if selected_value.strip():
-
-                    replacement_tags[tag] = (
-                        selected_value.strip()
-                    )
-
-            confirm_replace = st.checkbox(
-                "Confirm replacement of required tags"
-            )
-
-            replace_submitted = st.form_submit_button(
-                "Save Required Tags"
-            )
-
-            if replace_submitted:
-
-                if not confirm_replace:
-
-                    st.warning(
-                        "Confirm replacement before saving."
-                    )
-
-                else:
-
-                    try:
-
-                        result = replace_resource_tags(
-                            selected_resource_id,
-                            replacement_tags
+                        st.warning(
+                            "Confirm replacement before saving."
                         )
 
-                        show_operation_result(
-                            "Resource tags saved. "
-                            f"Created: {result['created_count']}, "
-                            f"Updated: {result['updated_count']}, "
-                            f"Deleted: {result['deleted_count']}."
-                        )
+                    else:
 
-                    except Exception as error:
+                        try:
 
-                        st.error(str(error))
+                            result = replace_resource_tags(
+                                selected_resource_id,
+                                replacement_tags
+                            )
 
+                            show_operation_result(
+                                "Resource tags saved. "
+                                f"Created: {result['created_count']}, "
+                                f"Updated: {result['updated_count']}, "
+                                f"Deleted: {result['deleted_count']}."
+                            )
+
+                        except Exception as error:
+
+                            st.error(str(error))
 
 # =========================================================
 # TAB 3: TAGGING COMPLIANCE
@@ -910,7 +930,7 @@ with management_tab:
 
 with compliance_tab:
 
-    st.header("Tagging Compliance Analysis")
+    section_header("Tagging compliance analysis")
 
     st.caption(
         "Resource compliance is calculated across the "
@@ -920,48 +940,48 @@ with compliance_tab:
     col1, col2, col3, col4 = st.columns(4)
 
     col1.metric(
-        "Compliant Resources",
+        "Compliant resources",
         compliance["compliant_resource_count"]
     )
 
     col2.metric(
-        "Partially Tagged",
+        "Partially tagged",
         compliance["partially_tagged_resource_count"]
     )
 
     col3.metric(
-        "Invalid Tags",
+        "Invalid tags",
         compliance["invalid_resource_count"]
     )
 
     col4.metric(
-        "Untagged Resources",
+        "Untagged resources",
         compliance["untagged_resource_count"]
     )
 
     col1, col2, col3, col4 = st.columns(4)
 
     col1.metric(
-        "Required Tag Assignments",
+        "Required tag assignments",
         compliance["required_tag_assignments"]
     )
 
     col2.metric(
-        "Valid Assignments",
+        "Valid assignments",
         compliance["valid_tag_assignments"]
     )
 
     col3.metric(
-        "Missing Assignments",
+        "Missing assignments",
         compliance["missing_tag_assignments"]
     )
 
     col4.metric(
-        "Invalid Assignments",
+        "Invalid assignments",
         compliance["invalid_tag_assignments"]
     )
 
-    st.subheader("Required Tag Coverage")
+    section_header("Required tag coverage")
 
     tag_coverage = compliance[
         "tag_coverage_summary"
@@ -975,6 +995,11 @@ with compliance_tab:
             "Missing Assignments",
             "Invalid Assignments"
         ],
+        color_discrete_sequence=[
+            COLORS["success"],
+            "#D4A373",
+            COLORS["danger"],
+        ],
         barmode="stack",
         labels={
             "value": "Tag Assignments",
@@ -983,16 +1008,17 @@ with compliance_tab:
     )
 
     st.plotly_chart(
-        fig,
-        use_container_width=True,
-        key="tagging_required_coverage"
+        style_chart(fig, height=380),
+        width="stretch",
+        theme=None,
+        key="tagging_required_coverage",
     )
 
     display_table(
         tag_coverage.round(2)
     )
 
-    st.subheader("Resource Compliance Details")
+    section_header("Resource compliance details")
 
     compliance_options = sorted(
         resource_summary[
@@ -1013,11 +1039,19 @@ with compliance_tab:
         )
     ]
 
-    display_table(
-        filtered_resources.round(2)
+    filtered_display = filtered_resources.copy()
+
+    numeric_columns = filtered_display.select_dtypes(
+        include="number"
+    ).columns
+
+    filtered_display[numeric_columns] = (
+        filtered_display[numeric_columns].round(2)
     )
 
-    st.subheader("Financial Impact of Noncompliance")
+    display_table(filtered_display)
+
+    section_header("Financial impact of noncompliance")
 
     compliance_costs = report[
         "compliance_costs"
@@ -1027,20 +1061,27 @@ with compliance_tab:
         compliance_costs,
         x="Compliance Status",
         y="Cost (USD)",
-        color="Compliance Status"
+        color="Compliance Status",
+        color_discrete_map={
+            "Compliant": COLORS["success"],
+            "Partially Tagged": "#D4A373",
+            "Invalid Tags": COLORS["danger"],
+            "Untagged": COLORS["muted"],
+        },
     )
 
     st.plotly_chart(
-        fig,
-        use_container_width=True,
-        key="tagging_compliance_cost_bar"
+        style_chart(fig, height=380),
+        width="stretch",
+        theme=None,
+        key="tagging_compliance_cost_bar",
     )
 
     display_table(
         compliance_costs.round(2)
     )
 
-    st.subheader("Prioritized Remediation Recommendations")
+    section_header("Prioritized remediation recommendations")
 
     st.caption(
         "Issues are prioritized by historical resource "
@@ -1078,7 +1119,7 @@ with compliance_tab:
 
 with allocation_tab:
 
-    st.header("Cloud Cost Allocation")
+    section_header("Cloud cost allocation")
 
     st.caption(
         "Analyze expenditure by Department, Project, "
@@ -1099,28 +1140,28 @@ with allocation_tab:
     col1, col2, col3, col4 = st.columns(4)
 
     col1.metric(
-        "Total Expenditure",
+        "Total expenditure",
         format_currency(
             dimension_summary["Total Cost (USD)"]
         )
     )
 
     col2.metric(
-        "Allocated Expenditure",
+        "Allocated expenditure",
         format_currency(
             dimension_summary["Allocated Cost (USD)"]
         )
     )
 
     col3.metric(
-        "Unallocated Expenditure",
+        "Unallocated expenditure",
         format_currency(
             dimension_summary["Unallocated Cost (USD)"]
         )
     )
 
     col4.metric(
-        "Financial Coverage",
+        "Financial coverage",
         format_percentage(
             dimension_summary["Cost Coverage (%)"]
         )
@@ -1138,7 +1179,7 @@ with allocation_tab:
         "daily_allocation_trends"
     ][selected_dimension]
 
-    st.subheader(
+    section_header(
         f"Expenditure by {selected_dimension}"
     )
 
@@ -1156,9 +1197,10 @@ with allocation_tab:
             )
 
             st.plotly_chart(
-                fig,
-                use_container_width=True,
-                key="tagging_dimension_bar"
+                style_chart(fig, height=380),
+                width="stretch",
+                theme=None,
+                key="tagging_dimension_bar",
             )
 
     with right:
@@ -1173,22 +1215,23 @@ with allocation_tab:
             )
 
             st.plotly_chart(
-                fig,
-                use_container_width=True,
-                key="tagging_dimension_pie"
+                style_chart(fig, height=380),
+                width="stretch",
+                theme=None,
+                key="tagging_dimension_pie",
             )
 
     display_table(
         breakdown.round(2)
     )
 
-    st.subheader("Allocation Status Breakdown")
+    section_header("Allocation status breakdown")
 
     display_table(
         status_breakdown.round(2)
     )
 
-    st.subheader("Daily Allocation Trends")
+    section_header("Daily allocation trends")
 
     if not trends.empty:
 
@@ -1206,9 +1249,10 @@ with allocation_tab:
         )
 
         st.plotly_chart(
-            fig,
-            use_container_width=True,
-            key="tagging_daily_allocation"
+            style_chart(fig, height=380),
+            width="stretch",
+            theme=None,
+            key="tagging_daily_allocation",
         )
 
         fig = px.line(
@@ -1225,12 +1269,13 @@ with allocation_tab:
         )
 
         st.plotly_chart(
-            fig,
-            use_container_width=True,
-            key="tagging_cumulative_allocation"
+            style_chart(fig, height=380),
+            width="stretch",
+            theme=None,
+            key="tagging_cumulative_allocation",
         )
 
-    st.subheader("Coverage Across All Dimensions")
+    section_header("Coverage across all dimensions")
 
     fig = px.bar(
         coverage,
@@ -1251,9 +1296,10 @@ with allocation_tab:
     )
 
     st.plotly_chart(
-        fig,
-        use_container_width=True,
-        key="tagging_dimension_coverage"
+        style_chart(fig, height=380),
+        width="stretch",
+        theme=None,
+        key="tagging_dimension_coverage",
     )
 
     display_table(
@@ -1272,7 +1318,7 @@ with allocation_tab:
 
 with chargeback_tab:
 
-    st.header("Departmental Showback and Chargeback")
+    section_header("Departmental showback and chargeback")
 
     st.markdown(
         """
@@ -1284,7 +1330,7 @@ with chargeback_tab:
         """
     )
 
-    st.subheader("Departmental Showback")
+    section_header("Departmental showback")
 
     showback = report[
         "department_showback"
@@ -1307,16 +1353,17 @@ with chargeback_tab:
         )
 
         st.plotly_chart(
-            fig,
-            use_container_width=True,
-            key="tagging_showback_bar"
+            style_chart(fig, height=380),
+            width="stretch",
+            theme=None,
+            key="tagging_showback_bar",
         )
 
     display_table(
         showback.round(2)
     )
 
-    st.subheader("Departmental Service Expenditure")
+    section_header("Departmental service expenditure")
 
     service_breakdown = report[
         "department_service_breakdown"
@@ -1333,16 +1380,17 @@ with chargeback_tab:
         )
 
         st.plotly_chart(
-            fig,
-            use_container_width=True,
-            key="tagging_department_services"
+            style_chart(fig, height=380),
+            width="stretch",
+            theme=None,
+            key="tagging_department_services",
         )
 
     display_table(
         service_breakdown.round(2)
     )
 
-    st.subheader("Original vs Tag-Based Attribution")
+    section_header("Original vs tag-based attribution")
 
     comparison = report[
         "attribution_comparison"
@@ -1365,9 +1413,10 @@ with chargeback_tab:
         )
 
         st.plotly_chart(
-            fig,
-            use_container_width=True,
-            key="tagging_attribution_comparison"
+            style_chart(fig, height=380),
+            width="stretch",
+            theme=None,
+            key="tagging_attribution_comparison",
         )
 
     display_table(
@@ -1381,35 +1430,35 @@ with chargeback_tab:
 
     st.divider()
 
-    st.subheader(
+    section_header(
         f"{allocation_method} Chargeback Analysis"
     )
 
     col1, col2, col3, col4 = st.columns(4)
 
     col1.metric(
-        "Directly Allocated",
+        "Directly allocated",
         format_currency(
             chargeback["directly_allocated_cost"]
         )
     )
 
     col2.metric(
-        "Redistributed Cost",
+        "Redistributed cost",
         format_currency(
             chargeback["redistributed_cost"]
         )
     )
 
     col3.metric(
-        "Remaining Unallocated",
+        "Remaining unallocated",
         format_currency(
             chargeback["remaining_unallocated_cost"]
         )
     )
 
     col4.metric(
-        "Chargeback Coverage",
+        "Chargeback coverage",
         format_percentage(
             chargeback["chargeback_coverage_percentage"]
         )
@@ -1436,9 +1485,10 @@ with chargeback_tab:
         )
 
         st.plotly_chart(
-            fig,
-            use_container_width=True,
-            key="tagging_chargeback_bar"
+            style_chart(fig, height=380),
+            width="stretch",
+            theme=None,
+            key="tagging_chargeback_bar",
         )
 
     display_table(
@@ -1446,7 +1496,7 @@ with chargeback_tab:
     )
 
     st.metric(
-        "Total Departmental Chargeback",
+        "Total departmental chargeback",
         format_currency(
             chargeback["total_chargeback"]
         )
@@ -1477,9 +1527,9 @@ with chargeback_tab:
 
 with exports_tab:
 
-    st.header("Data and Report Exports")
+    section_header("Data and report exports")
 
-    st.subheader("Reporting Metadata")
+    section_header("Reporting metadata")
 
     metadata = pd.DataFrame([
         {
@@ -1528,13 +1578,13 @@ with exports_tab:
 
     display_table(metadata)
 
-    st.subheader("Integrated Billing Records")
+    section_header("Integrated billing records")
 
     display_table(
         report["integrated_billing"]
     )
 
-    st.subheader("Inventory and Attribution Exceptions")
+    section_header("Inventory and attribution exceptions")
 
     exception_reports = {
         "Unmatched Billing Resources": (
@@ -1566,7 +1616,7 @@ with exports_tab:
 
     st.divider()
 
-    st.subheader("Download Financial and Compliance Reports")
+    section_header("Download financial and compliance reports")
 
     executive_summary = pd.DataFrame([
         {
@@ -1676,7 +1726,7 @@ with exports_tab:
                 f"tagging_export_{index}"
             )
 
-    st.subheader("Dimension-Specific Reports")
+    section_header("Dimension-specific reports")
 
     export_dimension = st.selectbox(
         "Select Export Dimension",
@@ -1721,7 +1771,7 @@ with exports_tab:
 
     st.divider()
 
-    st.subheader("Tagging Policy and Methodology")
+    section_header("Tagging policy and methodology")
 
     with st.expander(
         "Required Tags and Allowed Values"
@@ -1789,7 +1839,5 @@ with exports_tab:
 st.divider()
 
 st.caption(
-    "Cloud FinOps Platform | Module 11 — "
-    "Cost Allocation and Tagging | "
-    "Synthetic Academic Demonstration Data"
+    "Cloud FinOps · Cost allocation · Synthetic demonstration data"
 )

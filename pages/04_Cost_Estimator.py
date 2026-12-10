@@ -1,5 +1,5 @@
+"""Infrastructure cost estimation workspace."""
 
-import pandas as pd
 import plotly.express as px
 import streamlit as st
 
@@ -14,51 +14,60 @@ from services.estimation_service import (
     load_pricing_assumptions,
 )
 
+from services.ui_theme import (
+    COLORS,
+    CHART_COLORS,
+    page_header,
+    style_chart,
+)
+
 
 # ---------------------------------------------------------
-# Page Configuration
+# Page header
 # ---------------------------------------------------------
 
 st.set_page_config(
-    page_title="Infrastructure Cost Estimator",
-    page_icon="💰",
+    page_title="Cloud FinOps | Cost Estimator",
     layout="wide",
+)
+
+page_header(
+    title="Cost estimator",
+    description=(
+        "Estimate infrastructure expenditure using retrieved "
+        "cloud pricing and documented assumptions."
+    ),
+    section="Infrastructure planning / Cost estimator",
 )
 
 initialize_database()
 
-
-# ---------------------------------------------------------
-# Page Header
-# ---------------------------------------------------------
-
-st.title("💰 Infrastructure Cost Estimator")
-
-st.markdown(
-    """
-    Estimate the cost of saved cloud infrastructure
-    configurations using retrieved Floci pricing and
-    documented pricing assumptions.
-    """
-)
-
-st.info(
-    "All costs are expressed in USD. Estimates are not "
-    "actual AWS invoices or guaranteed current AWS prices."
-)
+SERVICE_NAMES = {
+    "AmazonEC2": "Amazon EC2",
+    "AmazonS3": "Amazon S3",
+    "AWSLambda": "AWS Lambda",
+    "AmazonDynamoDB": "Amazon DynamoDB",
+    "AmazonRDS": "Amazon RDS",
+}
 
 
 # ---------------------------------------------------------
-# Configuration Selection
+# Configuration selection
 # ---------------------------------------------------------
 
 configurations = list_configurations()
 
 if not configurations:
     st.warning(
-        "No saved infrastructure configurations found. "
-        "Create one using the Infrastructure Builder."
+        "No saved infrastructure configurations found."
     )
+
+    st.page_link(
+        "pages/03_Infrastructure_Builder.py",
+        label="Open infrastructure builder",
+        icon=":material/layers:",
+    )
+
     st.stop()
 
 configuration_lookup = {
@@ -66,31 +75,58 @@ configuration_lookup = {
     for configuration in configurations
 }
 
-selected_id = st.selectbox(
-    "Select infrastructure configuration",
-    options=list(configuration_lookup),
-    format_func=lambda config_id: (
-        f"{configuration_lookup[config_id]['name']} "
-        f"(ID: {config_id})"
-    ),
-)
+with st.container(border=True):
 
-configuration = get_configuration(selected_id)
+    st.subheader("Estimate configuration")
 
-if configuration is None:
-    st.error("The selected configuration could not be loaded.")
-    st.stop()
+    selection_col, action_col = st.columns(
+        [3, 1],
+        vertical_alignment="bottom",
+    )
 
-if configuration["description"]:
-    st.caption(configuration["description"])
+    with selection_col:
 
-if not configuration["resources"]:
-    st.warning("This configuration contains no resources.")
-    st.stop()
+        selected_id = st.selectbox(
+            "Infrastructure configuration",
+            options=list(configuration_lookup),
+            format_func=lambda config_id: (
+                configuration_lookup[config_id]["name"]
+            ),
+        )
+
+    with action_col:
+
+        st.page_link(
+            "pages/03_Infrastructure_Builder.py",
+            label="Manage infrastructure",
+            icon=":material/layers:",
+        )
+
+    configuration = get_configuration(selected_id)
+
+    if configuration is None:
+        st.error(
+            "The selected configuration could not be loaded."
+        )
+        st.stop()
+
+    if configuration["description"]:
+        st.caption(configuration["description"])
+
+    if not configuration["resources"]:
+        st.warning(
+            "This configuration contains no resources."
+        )
+        st.stop()
+
+    st.caption(
+        "USD · On-Demand estimates · "
+        "Floci pricing and illustrative assumptions"
+    )
 
 
 # ---------------------------------------------------------
-# Generate Cost Estimate
+# Generate estimate
 # ---------------------------------------------------------
 
 try:
@@ -104,9 +140,10 @@ except (ValueError, KeyError, OSError) as error:
 breakdown = estimate["breakdown"]
 
 if not estimate["is_complete"]:
+
     st.warning(
-        "This estimate is incomplete. Totals include only "
-        "successfully priced resources."
+        "Partial estimate. Totals exclude resources "
+        "that could not be priced."
     )
 
     for warning in estimate["warnings"]:
@@ -118,81 +155,53 @@ if breakdown.empty:
 
 
 # ---------------------------------------------------------
-# Infrastructure Summary
+# Financial overview
 # ---------------------------------------------------------
 
-st.subheader("Infrastructure Summary")
-
-col1, col2, col3 = st.columns(3)
-
-col1.metric(
-    "Resource Entries",
-    estimate["resource_count"],
+st.caption(
+    "Estimated infrastructure expenditure"
+    if estimate["is_complete"]
+    else "Partial infrastructure expenditure estimate"
 )
 
-col2.metric(
-    "Total Resource Units",
-    estimate["total_resource_units"],
-)
+monthly, annual, daily, hourly = st.columns(4)
 
-col3.metric(
-    "Cost Components",
-    len(breakdown),
-)
-
-
-# ---------------------------------------------------------
-# Cost Summary
-# ---------------------------------------------------------
-
-st.subheader("Estimated Infrastructure Costs")
-
-if not estimate["is_complete"]:
-    st.caption("Partial estimate — unpriced resources excluded.")
-
-col1, col2, col3, col4 = st.columns(4)
-
-col1.metric(
-    "Average Hourly Cost",
-    f"${estimate['hourly_cost']:,.4f}",
-)
-
-col2.metric(
-    "Average Daily Cost",
-    f"${estimate['daily_cost']:,.2f}",
-)
-
-col3.metric(
-    "Monthly Cost",
+monthly.metric(
+    "Monthly cost",
     f"${estimate['monthly_cost']:,.2f}",
 )
 
-col4.metric(
-    "Annual Cost",
+annual.metric(
+    "Annual cost",
     f"${estimate['annual_cost']:,.2f}",
 )
 
+daily.metric(
+    "Average daily cost",
+    f"${estimate['daily_cost']:,.2f}",
+)
+
+hourly.metric(
+    "Average hourly cost",
+    f"${estimate['hourly_cost']:,.4f}",
+)
+
 st.caption(
-    f"Hourly equivalent uses "
-    f"{assumptions['hours_per_month']} hours/month. "
-    f"Daily equivalent uses "
-    f"{assumptions['days_per_month']} days/month. "
-    f"Annual estimates use "
-    f"{assumptions['months_per_year']} months/year."
+    f"{estimate['resource_count']} resource entries · "
+    f"{estimate['total_resource_units']} resource units · "
+    f"{len(breakdown)} cost components"
 )
 
 
 # ---------------------------------------------------------
-# Cost by Service
+# Service expenditure
 # ---------------------------------------------------------
 
-st.divider()
-st.subheader("Cost Distribution by Service")
-
 service_costs = (
-    breakdown.groupby("Service", as_index=False)[
-        "Monthly Cost (USD)"
-    ]
+    breakdown.groupby(
+        "Service",
+        as_index=False,
+    )["Monthly Cost (USD)"]
     .sum()
     .sort_values(
         "Monthly Cost (USD)",
@@ -200,49 +209,151 @@ service_costs = (
     )
 )
 
-col1, col2 = st.columns(2)
+service_costs["Cloud service"] = (
+    service_costs["Service"]
+    .map(SERVICE_NAMES)
+    .fillna(service_costs["Service"])
+)
 
-with col1:
-    figure = px.bar(
-        service_costs,
-        x="Service",
-        y="Monthly Cost (USD)",
-        color="Service",
-        title="Monthly Cost by Service",
-        text_auto=".2f",
-    )
+left, right = st.columns([2, 1])
 
-    figure.update_layout(showlegend=False)
+with left:
 
-    st.plotly_chart(
-        figure,
-        use_container_width=True,
-    )
+    with st.container(border=True):
 
-with col2:
-    if estimate["monthly_cost"] > 0:
-        figure = px.pie(
-            service_costs,
-            names="Service",
-            values="Monthly Cost (USD)",
-            hole=0.4,
-            title="Infrastructure Cost Distribution",
+        st.subheader("Monthly cost by service")
+
+        st.caption(
+            "Estimated expenditure across configured "
+            "cloud services."
+        )
+
+        figure = px.bar(
+            service_costs.sort_values(
+                "Monthly Cost (USD)"
+            ),
+            x="Monthly Cost (USD)",
+            y="Cloud service",
+            orientation="h",
+            text_auto=".2f",
+            color_discrete_sequence=[
+                COLORS["primary"]
+            ],
+        )
+
+        figure = style_chart(
+            figure,
+            height=320,
+        )
+
+        figure.update_layout(
+            showlegend=False,
+            xaxis_title=None,
+            yaxis_title=None,
+        )
+
+        figure.update_xaxes(
+            tickprefix="$",
+            rangemode="tozero",
+        )
+
+        figure.update_traces(
+            texttemplate="$%{x:,.2f}",
+            textposition="auto",
+            hovertemplate=(
+                "%{y}<br>"
+                "$%{x:,.4f}"
+                "<extra></extra>"
+            ),
         )
 
         st.plotly_chart(
             figure,
-            use_container_width=True,
+            width="stretch",
+            config={"displayModeBar": False},
         )
-    else:
-        st.info("No positive costs to display.")
+
+with right:
+
+    with st.container(border=True):
+
+        st.subheader("Cost distribution")
+
+        st.caption(
+            "Proportional service expenditure."
+        )
+
+        if estimate["monthly_cost"] > 0:
+
+            figure = px.pie(
+                service_costs,
+                names="Cloud service",
+                values="Monthly Cost (USD)",
+                hole=0.65,
+                color_discrete_sequence=CHART_COLORS,
+            )
+
+            figure = style_chart(
+                figure,
+                height=320,
+            )
+
+            figure.update_traces(
+                textinfo="percent",
+                textposition="inside",
+                hovertemplate=(
+                    "%{label}<br>"
+                    "$%{value:,.2f}<br>"
+                    "%{percent}"
+                    "<extra></extra>"
+                ),
+            )
+
+            figure.update_layout(
+                legend=dict(
+                    orientation="h",
+                    yanchor="top",
+                    y=-0.05,
+                    xanchor="center",
+                    x=0.5,
+                ),
+                margin=dict(
+                    l=10,
+                    r=10,
+                    t=10,
+                    b=65,
+                ),
+                annotations=[
+                    dict(
+                        text=(
+                            f"<b>"
+                            f"${estimate['monthly_cost']:,.2f}"
+                            f"</b><br>Monthly"
+                        ),
+                        x=0.5,
+                        y=0.5,
+                        showarrow=False,
+                        font=dict(
+                            size=15,
+                            color=COLORS["text"],
+                        ),
+                    )
+                ],
+            )
+
+            st.plotly_chart(
+                figure,
+                width="stretch",
+                config={"displayModeBar": False},
+            )
+
+        else:
+            st.info("No positive costs to display.")
 
 
 # ---------------------------------------------------------
-# Pricing Source Analysis
+# Pricing source analysis
 # ---------------------------------------------------------
-
-st.divider()
-st.subheader("Pricing Source Analysis")
 
 source_costs = (
     breakdown.groupby(
@@ -270,44 +381,92 @@ retrieved_percentage = (
     else 0
 )
 
-col1, col2, col3 = st.columns(3)
+with st.container(border=True):
 
-col1.metric(
-    "Floci-Based Cost",
-    f"${retrieved_cost:,.2f}",
-)
+    st.subheader("Pricing source analysis")
 
-col2.metric(
-    "Assumption-Based Cost",
-    f"${assumed_cost:,.2f}",
-)
-
-col3.metric(
-    "Floci-Based Cost Share",
-    f"{retrieved_percentage:.1f}%",
-)
-
-if estimate["monthly_cost"] > 0:
-    figure = px.pie(
-        source_costs,
-        names="Pricing Source",
-        values="Monthly Cost (USD)",
-        hole=0.4,
-        title="Estimated Cost by Pricing Source",
+    st.caption(
+        "Distinguish retrieved emulator pricing "
+        "from illustrative reference rates."
     )
 
-    st.plotly_chart(
-        figure,
-        use_container_width=True,
+    a, b, c = st.columns(3)
+
+    a.metric(
+        "Floci-based cost",
+        f"${retrieved_cost:,.2f}",
+    )
+
+    b.metric(
+        "Assumption-based cost",
+        f"${assumed_cost:,.2f}",
+    )
+
+    c.metric(
+        "Floci pricing share",
+        f"{retrieved_percentage:.1f}%",
+    )
+
+    if estimate["monthly_cost"] > 0:
+
+        figure = px.bar(
+            source_costs.assign(
+                Estimate="Monthly estimate"
+            ),
+            x="Monthly Cost (USD)",
+            y="Estimate",
+            color="Pricing Source",
+            orientation="h",
+            color_discrete_map={
+                "Floci Pricing API (cached)":
+                    COLORS["primary"],
+                "Illustrative Pricing Assumption":
+                    "#94A3B8",
+            },
+        )
+
+        figure = style_chart(
+            figure,
+            height=180,
+        )
+
+        figure.update_layout(
+            barmode="stack",
+            xaxis_title=None,
+            yaxis_title=None,
+            margin=dict(
+                l=10,
+                r=10,
+                t=45,
+                b=15,
+            ),
+        )
+
+        figure.update_xaxes(
+            tickprefix="$",
+            rangemode="tozero",
+        )
+
+        figure.update_yaxes(
+            showticklabels=False,
+        )
+
+        st.plotly_chart(
+            figure,
+            width="stretch",
+            config={"displayModeBar": False},
+        )
+
+    st.caption(
+        "Pricing coverage measures the share of estimated "
+        "expenditure based on cached Floci pricing records. "
+        "It does not measure invoice accuracy."
     )
 
 
 # ---------------------------------------------------------
-# Detailed Cost Breakdown
+# Detailed cost breakdown
 # ---------------------------------------------------------
-
-st.divider()
-st.subheader("Detailed Cost Breakdown")
 
 display_breakdown = breakdown.copy()
 
@@ -326,34 +485,6 @@ display_breakdown["Annual Cost (USD)"] = (
     * assumptions["months_per_year"]
 )
 
-st.dataframe(
-    display_breakdown,
-    use_container_width=True,
-    hide_index=True,
-    column_config={
-        "Unit Price (USD)": st.column_config.NumberColumn(
-            format="$%.10f"
-        ),
-        "Monthly Cost (USD)": st.column_config.NumberColumn(
-            format="$%.4f"
-        ),
-        "Hourly Cost (USD)": st.column_config.NumberColumn(
-            format="$%.6f"
-        ),
-        "Daily Cost (USD)": st.column_config.NumberColumn(
-            format="$%.4f"
-        ),
-        "Annual Cost (USD)": st.column_config.NumberColumn(
-            format="$%.2f"
-        ),
-    },
-)
-
-
-# ---------------------------------------------------------
-# CSV Export
-# ---------------------------------------------------------
-
 export_data = display_breakdown.copy()
 
 export_data.insert(
@@ -362,27 +493,70 @@ export_data.insert(
     estimate["configuration_name"],
 )
 
-export_data["Estimate Complete"] = estimate["is_complete"]
+export_data["Estimate Complete"] = (
+    estimate["is_complete"]
+)
 
 export_data["Estimate Warnings"] = "; ".join(
     estimate["warnings"]
 )
 
-st.download_button(
-    label="Download Cost Estimate (CSV)",
-    data=export_data.to_csv(index=False).encode("utf-8"),
-    file_name=f"cost_estimate_{selected_id}.csv",
-    mime="text/csv",
-)
+with st.container(border=True):
+
+    st.subheader("Detailed cost breakdown")
+
+    st.caption(
+        "Resource-level estimates, unit prices "
+        "and pricing source attribution."
+    )
+
+    st.dataframe(
+        display_breakdown,
+        width="stretch",
+        hide_index=True,
+        column_config={
+            "Unit Price (USD)":
+                st.column_config.NumberColumn(
+                    format="$%.10f"
+                ),
+            "Monthly Cost (USD)":
+                st.column_config.NumberColumn(
+                    format="$%.4f"
+                ),
+            "Hourly Cost (USD)":
+                st.column_config.NumberColumn(
+                    format="$%.6f"
+                ),
+            "Daily Cost (USD)":
+                st.column_config.NumberColumn(
+                    format="$%.4f"
+                ),
+            "Annual Cost (USD)":
+                st.column_config.NumberColumn(
+                    format="$%.2f"
+                ),
+        },
+    )
+
+    st.download_button(
+        label="Export cost estimate",
+        data=export_data.to_csv(
+            index=False
+        ).encode("utf-8"),
+        file_name=f"cost_estimate_{selected_id}.csv",
+        mime="text/csv",
+        icon=":material/download:",
+    )
 
 
 # ---------------------------------------------------------
-# Pricing Assumptions and Limitations
+# Methodology and limitations
 # ---------------------------------------------------------
 
-st.divider()
-
-with st.expander("Pricing Assumptions and Limitations"):
+with st.expander(
+    "Pricing assumptions and methodology",
+    icon=":material/info:",
+):
 
     st.markdown(
         """
@@ -404,4 +578,19 @@ with st.expander("Pricing Assumptions and Limitations"):
         """
     )
 
+    st.caption(
+        f"Hourly equivalent: "
+        f"{assumptions['hours_per_month']} hours/month · "
+        f"Daily equivalent: "
+        f"{assumptions['days_per_month']} days/month · "
+        f"Annual equivalent: "
+        f"{assumptions['months_per_year']} months/year"
+    )
+
     st.json(assumptions)
+
+st.caption(
+    "All estimates are expressed in USD. "
+    "These are planning estimates, not actual AWS invoices "
+    "or guaranteed current AWS prices."
+)

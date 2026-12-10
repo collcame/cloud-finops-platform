@@ -1,0 +1,7 @@
+services:
+  floci:
+    restart: "no"
+
+  finops:
+    image: cloud-finops-platform:ui-preview
+    restart: "no"

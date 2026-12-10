@@ -1,3 +1,4 @@
+"""Infrastructure configuration management workspace."""
 
 import pandas as pd
 import streamlit as st
@@ -16,25 +17,48 @@ from services.configuration_service import (
     SUPPORTED_SERVICES,
 )
 
+from services.ui_theme import page_header
 
 st.set_page_config(
-    page_title="Infrastructure Configuration Builder",
-    page_icon="🏗️",
+    page_title="Cloud FinOps | Infrastructure Builder",
     layout="wide",
 )
 
-st.title("🏗️ Infrastructure Configuration Builder")
-st.write(
-    "Create, edit, duplicate, and manage hypothetical "
-    "AWS infrastructure configurations."
+page_header(
+    title="Infrastructure builder",
+    description=(
+        "Design, configure and manage cloud infrastructure "
+        "for cost planning and analysis."
+    ),
+    section="Infrastructure planning / Infrastructure builder",
 )
 
 initialize_database()
 
+SERVICE_NAMES = {
+    "AmazonEC2": "Amazon EC2",
+    "AmazonS3": "Amazon S3",
+    "AWSLambda": "AWS Lambda",
+    "AmazonDynamoDB": "Amazon DynamoDB",
+    "AmazonRDS": "Amazon RDS",
+}
 
-# --------------------------------------------------
-# Resource Input Forms
-# --------------------------------------------------
+
+def service_name(service):
+    return SERVICE_NAMES.get(service, service)
+
+
+def notify(message):
+    st.session_state["builder_notification"] = message
+    st.rerun()
+
+
+if "builder_notification" in st.session_state:
+    st.toast(
+        st.session_state.pop("builder_notification"),
+        icon=":material/check_circle:",
+    )
+
 
 REGIONS = [
     "us-east-1",
@@ -275,398 +299,552 @@ def resource_fields(service, prefix, existing=None):
     return "Unknown", {}
 
 
-# --------------------------------------------------
-# Create Configuration
-# --------------------------------------------------
-
-st.subheader("Create New Configuration")
-
-with st.form("create_configuration_form"):
-    new_name = st.text_input(
-        "Configuration Name",
-        placeholder="Production Web Application",
-    )
-
-    new_description = st.text_area(
-        "Description",
-        placeholder="Infrastructure for a production application",
-    )
-
-    create_submitted = st.form_submit_button(
-        "Create Configuration",
-        type="primary",
-    )
-
-    if create_submitted:
-        try:
-            config_id = create_configuration(
-                new_name,
-                new_description,
-            )
-
-            st.session_state["selected_configuration_id"] = config_id
-            st.success("Configuration created successfully.")
-            st.rerun()
-
-        except ValueError as error:
-            st.error(str(error))
-
 
 # --------------------------------------------------
-# Saved Configurations
+# Configuration workspace
 # --------------------------------------------------
-
-st.divider()
-st.subheader("Saved Configurations")
 
 configurations = list_configurations()
 
-if not configurations:
-    st.info(
-        "No configurations saved yet. "
-        "Create your first configuration above."
-    )
-    st.stop()
+with st.container(border=True):
 
-config_lookup = {
-    config["id"]: config
-    for config in configurations
-}
-
-configuration_ids = list(config_lookup)
-
-if "pending_configuration_id" in st.session_state:
-    st.session_state["selected_configuration_id"] = (
-        st.session_state.pop("pending_configuration_id")
+    st.subheader("Infrastructure workspace")
+    st.caption(
+        "Select an existing configuration or create "
+        "a new infrastructure plan."
     )
 
-if (
-    st.session_state.get("selected_configuration_id")
-    not in configuration_ids
-):
-    st.session_state["selected_configuration_id"] = configuration_ids[0]
+    selector_col, create_col = st.columns([3, 1])
 
-selected_id = st.selectbox(
-    "Select Configuration",
-    configuration_ids,
-    format_func=lambda config_id: (
-        f"{config_lookup[config_id]['name']} "
-        f"(ID: {config_id})"
-    ),
-    key="selected_configuration_id",
-)
-
-configuration = get_configuration(selected_id)
-
-if configuration is None:
-    st.error("Configuration could not be loaded.")
-    st.stop()
-
-st.caption(
-    f"Created: {configuration['created_at']} | "
-    f"Last Updated: {configuration['updated_at']}"
-)
-
-
-# --------------------------------------------------
-# Configuration Management
-# --------------------------------------------------
-
-with st.expander("Edit Configuration Details"):
-    with st.form(f"edit_configuration_{selected_id}"):
-        edit_name = st.text_input(
-            "Name",
-            value=configuration["name"],
-        )
-
-        edit_description = st.text_area(
-            "Description",
-            value=configuration["description"],
-        )
-
-        if st.form_submit_button("Save Changes"):
-            try:
-                update_configuration(
-                    selected_id,
-                    edit_name,
-                    edit_description,
+    with create_col:
+        with st.popover(
+            "New configuration",
+            icon=":material/add:",
+            width="stretch",
+        ):
+            with st.form("create_configuration_form"):
+                new_name = st.text_input(
+                    "Configuration name",
+                    placeholder="Production Web Application",
                 )
 
-                st.success("Configuration updated.")
-                st.rerun()
+                new_description = st.text_area(
+                    "Description",
+                    placeholder="Describe the infrastructure plan",
+                )
 
-            except ValueError as error:
-                st.error(str(error))
+                if st.form_submit_button(
+                    "Create configuration",
+                    type="primary",
+                    width="stretch",
+                ):
+                    try:
+                        config_id = create_configuration(
+                            new_name,
+                            new_description,
+                        )
 
+                        st.session_state[
+                            "pending_configuration_id"
+                        ] = config_id
 
-action_col1, action_col2 = st.columns(2)
+                        notify("Configuration created.")
 
-with action_col1:
-    if st.button(
-        "Duplicate Configuration",
-        use_container_width=True,
-    ):
-        new_id = duplicate_configuration(selected_id)
+                    except ValueError as error:
+                        st.error(str(error))
 
-        st.session_state["pending_configuration_id"] = new_id
+    if not configurations:
+        with selector_col:
+            st.info(
+                "No saved configurations. "
+                "Create a configuration to begin."
+            )
+        st.stop()
 
-        st.rerun()
+    config_lookup = {
+        config["id"]: config
+        for config in configurations
+    }
 
-with action_col2:
-    with st.popover(
-        "Delete Configuration",
-        use_container_width=True,
-    ):
-        st.warning(
-            "This will permanently delete the configuration "
-            "and all its resources."
+    configuration_ids = list(config_lookup)
+
+    if "pending_configuration_id" in st.session_state:
+        st.session_state["selected_configuration_id"] = (
+            st.session_state.pop("pending_configuration_id")
         )
 
-        if st.button(
-            "Confirm Delete",
-            type="primary",
+    if (
+        st.session_state.get("selected_configuration_id")
+        not in configuration_ids
+    ):
+        st.session_state["selected_configuration_id"] = (
+            configuration_ids[0]
+        )
+
+    with selector_col:
+        selected_id = st.selectbox(
+            "Saved configuration",
+            configuration_ids,
+            format_func=lambda config_id: (
+                config_lookup[config_id]["name"]
+            ),
+            key="selected_configuration_id",
+        )
+
+    configuration = get_configuration(selected_id)
+
+    if configuration is None:
+        st.error("Configuration could not be loaded.")
+        st.stop()
+
+    st.markdown(
+        configuration["description"]
+        or "No description provided."
+    )
+
+    st.caption(
+        f"Configuration #{selected_id} · "
+        f"Last updated: {configuration['updated_at']}"
+    )
+
+    edit_col, duplicate_col, delete_col = st.columns(3)
+
+    with edit_col:
+        with st.popover(
+            "Edit details",
+            icon=":material/edit:",
+            width="stretch",
         ):
-            delete_configuration(selected_id)
+            with st.form(f"edit_configuration_{selected_id}"):
+                edit_name = st.text_input(
+                    "Name",
+                    value=configuration["name"],
+                )
 
-            st.session_state["pending_configuration_id"] = None
+                edit_description = st.text_area(
+                    "Description",
+                    value=configuration["description"],
+                )
 
-            st.rerun()
+                if st.form_submit_button(
+                    "Save changes",
+                    type="primary",
+                    width="stretch",
+                ):
+                    try:
+                        update_configuration(
+                            selected_id,
+                            edit_name,
+                            edit_description,
+                        )
+
+                        notify("Configuration updated.")
+
+                    except ValueError as error:
+                        st.error(str(error))
+
+    with duplicate_col:
+        if st.button(
+            "Duplicate",
+            icon=":material/content_copy:",
+            width="stretch",
+        ):
+            new_id = duplicate_configuration(selected_id)
+
+            st.session_state[
+                "pending_configuration_id"
+            ] = new_id
+
+            notify("Configuration duplicated.")
+
+    with delete_col:
+        with st.popover(
+            "Delete",
+            icon=":material/delete:",
+            width="stretch",
+        ):
+            st.warning(
+                "This permanently deletes the configuration "
+                "and all its resources."
+            )
+
+            if st.button(
+                "Confirm deletion",
+                key=f"delete_configuration_{selected_id}",
+                type="primary",
+                width="stretch",
+            ):
+                delete_configuration(selected_id)
+
+                st.session_state[
+                    "pending_configuration_id"
+                ] = None
+
+                notify("Configuration deleted.")
 
 
 # --------------------------------------------------
-# Existing Resources
+# Infrastructure overview
 # --------------------------------------------------
-
-st.divider()
-st.subheader("Configured Resources")
 
 resources = configuration["resources"]
 
-if resources:
-    resource_rows = []
-
-    for resource in resources:
-        resource_rows.append({
-            "Resource ID": resource["id"],
-            "Service": resource["service"],
-            "Region": resource["region"],
-            "Resource Type": resource["resource_type"],
-            "Quantity": resource["quantity"],
-            "Parameters": str(resource["parameters"]),
-        })
-
-    st.dataframe(
-        pd.DataFrame(resource_rows),
-        use_container_width=True,
-        hide_index=True,
-    )
-
-    st.metric(
-        "Total Resource Units",
-        sum(resource["quantity"] for resource in resources),
-    )
-
-else:
-    st.info(
-        "This configuration has no resources. "
-        "Add one below."
-    )
-
-
-
-# --------------------------------------------------
-# Add Resource
-# --------------------------------------------------
-
-st.divider()
-st.subheader("Add Cloud Resource")
-
-# Service selector must remain outside the form
-# so changing the service immediately reruns the page.
-
-service = st.selectbox(
-    "AWS Service",
-    sorted(SUPPORTED_SERVICES),
-    index=sorted(SUPPORTED_SERVICES).index("AmazonEC2"),
-    key=f"add_service_{selected_id}",
+total_units = sum(
+    resource["quantity"]
+    for resource in resources
 )
 
-with st.form(f"add_resource_form_{selected_id}_{service}"):
+unique_services = len({
+    resource["service"]
+    for resource in resources
+})
 
-    region = st.selectbox(
-        "AWS Region",
-        REGIONS,
-        key=f"add_region_{selected_id}_{service}",
-    )
+unique_regions = len({
+    resource["region"]
+    for resource in resources
+})
 
-    quantity = st.number_input(
-        "Resource Quantity",
-        min_value=1,
-        value=1,
-        step=1,
-        key=f"add_quantity_{selected_id}_{service}",
-    )
+a, b, c, d = st.columns(4)
 
-    st.markdown("#### Service Configuration")
+a.metric("Resource entries", len(resources))
+b.metric("Total resource units", total_units)
+c.metric("Cloud services", unique_services)
+d.metric("AWS regions", unique_regions)
 
-    resource_type, parameters = resource_fields(
-        service,
-        prefix=f"add_{selected_id}_{service}",
-    )
 
-    submitted = st.form_submit_button(
-        "Add Resource",
-        type="primary",
-    )
+# --------------------------------------------------
+# Resource management tabs
+# --------------------------------------------------
 
-    if submitted:
-        try:
-            add_resource(
-                configuration_id=selected_id,
-                service=service,
-                region=region,
-                resource_type=resource_type,
-                quantity=quantity,
-                parameters=parameters,
+inventory_tab, add_tab, manage_tab = st.tabs([
+    "Resource inventory",
+    "Add resource",
+    "Manage resources",
+])
+
+
+# --------------------------------------------------
+# Resource inventory
+# --------------------------------------------------
+
+with inventory_tab:
+
+    with st.container(border=True):
+
+        st.subheader("Resource inventory")
+
+        st.caption(
+            "Infrastructure components included in "
+            "the selected configuration."
+        )
+
+        if resources:
+
+            resource_rows = []
+
+            for resource in resources:
+                resource_rows.append({
+                    "ID": resource["id"],
+                    "Service": service_name(resource["service"]),
+                    "Region": resource["region"],
+                    "Resource type": resource["resource_type"],
+                    "Quantity": resource["quantity"],
+                    "Parameters": " · ".join(
+                        f"{key.replace('_', ' ').title()}: {value}"
+                        for key, value
+                        in resource["parameters"].items()
+                    ),
+                })
+
+            st.dataframe(
+                pd.DataFrame(resource_rows),
+                width="stretch",
+                hide_index=True,
             )
 
-            st.success("Resource added successfully.")
-            st.rerun()
+        else:
+            st.info(
+                "This configuration has no resources. "
+                "Use the Add resource tab to get started."
+            )
 
-        except ValueError as error:
-            st.error(str(error))
+    if resources:
 
+        left, right = st.columns(2)
 
-# --------------------------------------------------
-# Edit or Delete Resources
-# --------------------------------------------------
+        with left:
+            with st.container(border=True):
 
-if resources:
-    st.divider()
-    st.subheader("Manage Existing Resources")
+                st.subheader("Service distribution")
 
-    resource_lookup = {
-        resource["id"]: resource
-        for resource in resources
-    }
-
-    selected_resource_id = st.selectbox(
-        "Select Resource",
-        list(resource_lookup),
-        format_func=lambda resource_id: (
-            f"#{resource_id} - "
-            f"{resource_lookup[resource_id]['service']} - "
-            f"{resource_lookup[resource_id]['resource_type']}"
-        ),
-        key=f"manage_resource_{selected_id}",
-    )
-
-    selected_resource = resource_lookup[selected_resource_id]
-
-    # Service selector outside the form
-    edit_service = st.selectbox(
-        "AWS Service",
-        sorted(SUPPORTED_SERVICES),
-        index=sorted(SUPPORTED_SERVICES).index(
-            selected_resource["service"]
-        ),
-        key=f"edit_service_{selected_resource_id}",
-    )
-
-    with st.form(
-        f"edit_resource_form_{selected_resource_id}_{edit_service}"
-    ):
-
-        edit_region = st.selectbox(
-            "AWS Region",
-            REGIONS,
-            index=(
-                REGIONS.index(selected_resource["region"])
-                if selected_resource["region"] in REGIONS
-                else 0
-            ),
-            key=f"edit_region_{selected_resource_id}",
-        )
-
-        edit_quantity = st.number_input(
-            "Resource Quantity",
-            min_value=1,
-            value=selected_resource["quantity"],
-            step=1,
-            key=f"edit_quantity_{selected_resource_id}",
-        )
-
-        st.markdown("#### Resource Configuration")
-
-        edit_type, edit_parameters = resource_fields(
-            edit_service,
-            prefix=(
-                f"edit_{selected_resource_id}_{edit_service}"
-            ),
-            existing=(
-                selected_resource
-                if edit_service == selected_resource["service"]
-                else None
-            ),
-        )
-
-        if st.form_submit_button("Save Resource Changes"):
-            try:
-                update_resource(
-                    resource_id=selected_resource_id,
-                    service=edit_service,
-                    region=edit_region,
-                    resource_type=edit_type,
-                    quantity=edit_quantity,
-                    parameters=edit_parameters,
+                service_summary = (
+                    pd.DataFrame(resource_rows)
+                    .groupby("Service")["Quantity"]
+                    .sum()
+                    .sort_values(ascending=False)
                 )
 
-                st.success("Resource updated.")
-                st.rerun()
+                st.bar_chart(
+                    service_summary,
+                    color="#4774B6",
+                )
 
-            except ValueError as error:
-                st.error(str(error))
+        with right:
+            with st.container(border=True):
 
-    with st.popover("Delete Selected Resource"):
-        st.warning(
-            "Are you sure you want to delete this resource?"
+                st.subheader("Regional distribution")
+
+                region_summary = (
+                    pd.DataFrame(resource_rows)
+                    .groupby("Region")["Quantity"]
+                    .sum()
+                    .reset_index()
+                )
+
+                st.dataframe(
+                    region_summary,
+                    hide_index=True,
+                    width="stretch",
+                    column_config={
+                        "Region": "AWS region",
+                        "Quantity": "Resource units",
+                    },
+                )
+
+
+# --------------------------------------------------
+# Add cloud resource
+# --------------------------------------------------
+
+with add_tab:
+
+    with st.container(border=True):
+
+        st.subheader("Add cloud resource")
+
+        st.caption(
+            "Choose a cloud service and define its "
+            "capacity, usage and deployment region."
         )
 
-        if st.button(
-            "Confirm Resource Deletion",
-            key=f"delete_resource_{selected_resource_id}",
+        service = st.selectbox(
+            "Cloud service",
+            sorted(SUPPORTED_SERVICES),
+            index=sorted(SUPPORTED_SERVICES).index(
+                "AmazonEC2"
+            ),
+            format_func=service_name,
+            key=f"add_service_{selected_id}",
+        )
+
+        with st.form(
+            f"add_resource_form_{selected_id}_{service}"
         ):
-            delete_resource(selected_resource_id)
-            st.rerun()
+
+            region_col, quantity_col = st.columns(2)
+
+            with region_col:
+                region = st.selectbox(
+                    "AWS region",
+                    REGIONS,
+                    key=f"add_region_{selected_id}_{service}",
+                )
+
+            with quantity_col:
+                quantity = st.number_input(
+                    "Resource quantity",
+                    min_value=1,
+                    value=1,
+                    step=1,
+                    key=f"add_quantity_{selected_id}_{service}",
+                )
+
+            st.markdown("**Service configuration**")
+
+            resource_type, parameters = resource_fields(
+                service,
+                prefix=f"add_{selected_id}_{service}",
+            )
+
+            if st.form_submit_button(
+                "Add resource",
+                type="primary",
+                icon=":material/add:",
+            ):
+                try:
+                    add_resource(
+                        configuration_id=selected_id,
+                        service=service,
+                        region=region,
+                        resource_type=resource_type,
+                        quantity=quantity,
+                        parameters=parameters,
+                    )
+
+                    notify("Resource added successfully.")
+
+                except ValueError as error:
+                    st.error(str(error))
 
 
 # --------------------------------------------------
-# Configuration Summary
+# Manage existing resources
 # --------------------------------------------------
 
-st.divider()
-st.subheader("Configuration Summary")
+with manage_tab:
 
-st.write(
-    f"**Configuration:** {configuration['name']}"
-)
+    with st.container(border=True):
 
-st.write(
-    f"**Description:** "
-    f"{configuration['description'] or 'None'}"
-)
+        st.subheader("Manage resources")
 
-st.write(
-    f"**Resource Entries:** {len(resources)}"
-)
+        st.caption(
+            "Modify resource specifications or remove "
+            "components from the configuration."
+        )
 
-st.write(
-    f"**Total Resource Units:** "
-    f"{sum(resource['quantity'] for resource in resources)}"
-)
+        if not resources:
+
+            st.info("No resources are available to manage.")
+
+        else:
+
+            resource_lookup = {
+                resource["id"]: resource
+                for resource in resources
+            }
+
+            selected_resource_id = st.selectbox(
+                "Select resource",
+                list(resource_lookup),
+                format_func=lambda resource_id: (
+                    f"#{resource_id} · "
+                    f"{service_name(resource_lookup[resource_id]['service'])} · "
+                    f"{resource_lookup[resource_id]['resource_type']}"
+                ),
+                key=f"manage_resource_{selected_id}",
+            )
+
+            selected_resource = resource_lookup[
+                selected_resource_id
+            ]
+
+            edit_service = st.selectbox(
+                "Cloud service",
+                sorted(SUPPORTED_SERVICES),
+                index=sorted(SUPPORTED_SERVICES).index(
+                    selected_resource["service"]
+                ),
+                format_func=service_name,
+                key=f"edit_service_{selected_resource_id}",
+            )
+
+            with st.form(
+                f"edit_resource_form_"
+                f"{selected_resource_id}_{edit_service}"
+            ):
+
+                region_col, quantity_col = st.columns(2)
+
+                with region_col:
+                    edit_region = st.selectbox(
+                        "AWS region",
+                        REGIONS,
+                        index=(
+                            REGIONS.index(
+                                selected_resource["region"]
+                            )
+                            if selected_resource["region"]
+                            in REGIONS
+                            else 0
+                        ),
+                        key=f"edit_region_{selected_resource_id}",
+                    )
+
+                with quantity_col:
+                    edit_quantity = st.number_input(
+                        "Resource quantity",
+                        min_value=1,
+                        value=selected_resource["quantity"],
+                        step=1,
+                        key=f"edit_quantity_{selected_resource_id}",
+                    )
+
+                st.markdown("**Service configuration**")
+
+                edit_type, edit_parameters = resource_fields(
+                    edit_service,
+                    prefix=(
+                        f"edit_{selected_resource_id}_{edit_service}"
+                    ),
+                    existing=(
+                        selected_resource
+                        if edit_service == selected_resource["service"]
+                        else None
+                    ),
+                )
+
+                if st.form_submit_button(
+                    "Save resource changes",
+                    type="primary",
+                    icon=":material/save:",
+                ):
+                    try:
+                        update_resource(
+                            resource_id=selected_resource_id,
+                            service=edit_service,
+                            region=edit_region,
+                            resource_type=edit_type,
+                            quantity=edit_quantity,
+                            parameters=edit_parameters,
+                        )
+
+                        notify("Resource updated.")
+
+                    except ValueError as error:
+                        st.error(str(error))
+
+            with st.popover(
+                "Delete resource",
+                icon=":material/delete:",
+            ):
+                st.warning(
+                    "This permanently removes the selected "
+                    "resource from the configuration."
+                )
+
+                if st.button(
+                    "Confirm resource deletion",
+                    key=f"delete_resource_{selected_resource_id}",
+                    type="primary",
+                ):
+                    delete_resource(selected_resource_id)
+                    notify("Resource deleted.")
+
+
+# --------------------------------------------------
+# Configuration metadata
+# --------------------------------------------------
+
+with st.expander("Configuration details"):
+
+    st.write(f"**Name:** {configuration['name']}")
+
+    st.write(
+        f"**Description:** "
+        f"{configuration['description'] or 'None'}"
+    )
+
+    st.write(f"**Created:** {configuration['created_at']}")
+
+    st.write(f"**Updated:** {configuration['updated_at']}")
+
+    st.write(f"**Resource entries:** {len(resources)}")
+
+    st.write(f"**Total resource units:** {total_units}")
 
 st.caption(
-    "Configurations represent hypothetical infrastructure. "
-    "No AWS resources are deployed or billed by this module. "
-    "Cost estimation will be implemented in Module 4."
+    "Configurations represent hypothetical infrastructure "
+    "stored locally in SQLite. No AWS resources are "
+    "deployed or billed by this module. Use the Cost "
+    "Estimator to calculate projected expenditure."
 )

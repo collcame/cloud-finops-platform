@@ -14,7 +14,8 @@ COPY requirements.txt .
 RUN python -m pip install --no-cache-dir -r requirements.txt
 
 # Copy application source and demonstration datasets
-COPY app.py .
+COPY app.py overview.py ./
+COPY .streamlit/ ./.streamlit/
 COPY pages/ ./pages/
 COPY services/ ./services/
 COPY scripts/ ./scripts/
