@@ -1,6 +1,8 @@
 import streamlit as st
 from pathlib import Path
 
+from services.optimization_engine import run_optimization_analysis
+
 
 # ---------------------------------------------------------
 # Page Configuration
@@ -252,8 +254,8 @@ else:
 
 st.caption(
     "Testing results reflect the verified regression run "
-    "completed on November 24, 2026: "
-    "1,427 passed, 2 warnings, 0 failures."
+    "completed on December 9, 2026: "
+    "1,427 passed, 2 warnings, 0 failures in 46.49 seconds."
 )
 
 st.divider()
@@ -276,28 +278,197 @@ st.markdown(
     """
 )
 
-col1, col2, col3 = st.columns(3)
 
-col1.metric(
-    "Monthly Cloud Budget",
-    "$5,000"
-)
+@st.cache_data(ttl=300, show_spinner=False)
+def load_homepage_financial_summary():
 
-col2.metric(
-    "Cost Reduction Target",
-    "15%"
-)
+    return run_optimization_analysis(
+        maximum_implementation_risk="Medium"
+    )
 
-col3.metric(
-    "Optimization Approach",
-    "Risk-Aware"
-)
+
+try:
+
+    financial_summary = load_homepage_financial_summary()
+
+    monthly_budget = financial_summary["monthly_budget"]
+
+    current_cost = financial_summary["baseline_monthly_cost"]
+
+    optimized_cost = financial_summary["optimized_monthly_cost"]
+
+    monthly_savings = current_cost - optimized_cost
+
+    savings_percentage = (
+        monthly_savings / current_cost * 100
+        if current_cost > 0
+        else 0.0
+    )
+
+    target_percentage = 15.0
+
+    target_cost = current_cost * (
+        1 - target_percentage / 100
+    )
+
+    budget_remaining = monthly_budget - optimized_cost
+
+    current_budget_variance = monthly_budget - current_cost
+
+    # -----------------------------------------------------
+    # Executive Financial Summary
+    # -----------------------------------------------------
+
+    st.subheader("Executive Financial Summary")
+
+    st.caption(
+        "Demonstration estimates | USD | Monthly expenditure | "
+        "Maximum implementation risk: Medium"
+    )
+
+    col1, col2, col3, col4 = st.columns(4)
+
+    col1.metric(
+        "Monthly Cloud Budget",
+        f"${monthly_budget:,.2f}"
+    )
+
+    col2.metric(
+        "Current Monthly Cost",
+        f"${current_cost:,.2f}",
+        delta=f"{current_budget_variance:+,.2f} USD budget balance"
+    )
+
+    col3.metric(
+        "Optimized Monthly Cost",
+        f"${optimized_cost:,.2f}",
+        delta=f"-${monthly_savings:,.2f}",
+        delta_color="inverse"
+    )
+
+    col4.metric(
+        "Potential Cost Reduction",
+        f"{savings_percentage:.2f}%",
+        delta=(
+            f"{savings_percentage - target_percentage:+.2f} "
+            "percentage points vs. target"
+        )
+    )
+
+    col1, col2, col3, col4 = st.columns(4)
+
+    col1.metric(
+        "Potential Monthly Savings",
+        f"${monthly_savings:,.2f}"
+    )
+
+    col2.metric(
+        "Annual Recurring Savings",
+        f"${monthly_savings * 12:,.2f}"
+    )
+
+    col3.metric(
+        "Remaining Monthly Budget",
+        f"${budget_remaining:,.2f}"
+    )
+
+    col4.metric(
+        "Cost Reduction Target",
+        f"{target_percentage:.0f}%"
+    )
+
+    # -----------------------------------------------------
+    # Financial Comparison
+    # -----------------------------------------------------
+
+    st.subheader("Monthly Expenditure Comparison")
+
+    comparison_data = {
+        "Scenario": [
+            "Current Expenditure",
+            "Monthly Budget",
+            "Required Cost Target",
+            "Optimized Expenditure"
+        ],
+        "Monthly Cost (USD)": [
+            current_cost,
+            monthly_budget,
+            target_cost,
+            optimized_cost
+        ]
+    }
+
+    st.bar_chart(
+        comparison_data,
+        x="Scenario",
+        y="Monthly Cost (USD)",
+        horizontal=True,
+        width="stretch"
+    )
+
+    # -----------------------------------------------------
+    # Business Objective Assessment
+    # -----------------------------------------------------
+
+    target_achieved = (
+        savings_percentage >= target_percentage
+    )
+
+    within_budget = (
+        optimized_cost <= monthly_budget
+    )
+
+    if target_achieved and within_budget:
+
+        st.success(
+            f"The modeled optimization scenario achieves "
+            f"a {savings_percentage:.2f}% cost reduction, "
+            f"exceeding the {target_percentage:.0f}% target "
+            f"and remaining within the "
+            f"${monthly_budget:,.2f} monthly budget."
+        )
+
+    elif target_achieved:
+
+        st.warning(
+            "The modeled cost reduction target is achieved, "
+            "but optimized expenditure remains above budget."
+        )
+
+    elif within_budget:
+
+        st.warning(
+            "Optimized expenditure is within budget, "
+            "but the required cost reduction is not achieved."
+        )
+
+    else:
+
+        st.warning(
+            "Additional optimization is required to achieve "
+            "the cost reduction and budget objectives."
+        )
+
+except Exception as error:
+
+    st.warning(
+        "The demonstration financial summary is currently "
+        "unavailable. Other platform modules remain accessible."
+    )
+
+    with st.expander("Financial summary diagnostic information"):
+
+        st.code(
+            f"{type(error).__name__}: {error}"
+        )
+
 
 st.info(
     "The optimization engine evaluates potential savings "
     "alongside workload capacity, resource utilization, "
-    "storage access, recovery requirements and "
-    "implementation risk."
+    "storage access and implementation risk. Dedicated "
+    "modules provide additional recovery and availability "
+    "analysis."
 )
 
 if (
@@ -310,6 +481,19 @@ if (
         "pages/07_Cost_Optimization.py",
         label="Open Intelligent Cost Optimization Engine"
     )
+
+st.caption(
+    "Financial figures are calculated from the synthetic "
+    "optimization demonstration dataset using cached Floci "
+    "pricing and documented illustrative assumptions. "
+    "They do not represent actual AWS billing or guaranteed "
+    "production savings."
+)
+
+st.caption(
+    "Annual recurring savings exclude one-time implementation "
+    "and storage transition costs."
+)
 
 st.caption(
     "The platform contains multiple independent demonstration "
