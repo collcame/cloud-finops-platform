@@ -720,5 +720,162 @@ The direct Python dependencies and Floci image are pinned.
 Transitive Python dependencies and the Python base image are not
 fully locked.
 
-The deployment has been validated locally using Docker Desktop.
-Independent home server deployment validation remains pending.
+The deployment has been successfully validated using Docker Desktop
+and an independent Linux home server environment.
+
+## Home Server and Remote Deployment
+
+The Cloud FinOps Platform is deployed on a self-hosted Linux virtual
+machine and is accessible through a secure public HTTPS endpoint.
+
+**Live Demonstration:** https://finops.cosecant.info
+
+Access is password-protected. Authorized demonstration credentials
+are provided separately and are not stored in this repository.
+
+### Hosting Infrastructure
+
+| Component | Configuration |
+|---|---|
+| Physical Server | Dell Precision 3460 SFF |
+| Processor | Intel Core i7-13700 |
+| Physical Memory | 16 GB DDR5 |
+| Hypervisor | Proxmox VE |
+| Guest Operating System | Ubuntu Linux |
+| Guest Memory | Approximately 7.2 GiB |
+| Container Runtime | Docker Engine |
+| Container Orchestration | Docker Compose |
+| Public Gateway | IONOS VPS |
+| Reverse Proxy | Nginx |
+| Private Networking | Tailscale |
+| HTTPS Certificate | Let's Encrypt |
+| Certificate Management | Certbot |
+| Access Control | HTTPS Basic Authentication |
+| Public Endpoint | https://finops.cosecant.info |
+
+### Remote Deployment Architecture
+
+Authorized User → HTTPS → Nginx Gateway → Tailscale →
+Ubuntu Virtual Machine → Docker Compose → Streamlit and Floci.
+
+The public gateway terminates HTTPS connections, enforces
+authentication and forwards authorized requests through an encrypted
+Tailscale connection to the home server.
+
+The Streamlit application remains bound to the host loopback
+interface. The Floci API is accessible only through the application
+Docker network and is not exposed through the public gateway.
+
+### Remote Deployment Security
+
+- HTTPS encryption using a Let's Encrypt certificate.
+- Automatic HTTP-to-HTTPS redirection.
+- Password-protected access to all application routes.
+- Restricted Tailscale connectivity using explicit access grants.
+- No direct public exposure of the home server application port.
+- No public exposure of the Floci emulator API.
+- Unprivileged application container.
+- No Docker socket mounted into the emulator.
+- Authentication credentials are not forwarded to the application.
+- WebSocket support for interactive Streamlit sessions.
+- Private, no-store HTTP cache policy.
+- Dedicated reverse proxy access and error logs.
+- Automated certificate renewal through Certbot.
+- Certificate deployment hook validates and reloads Nginx.
+- Existing infrastructure services remain operational.
+
+### Final Cross-Environment Regression Results
+
+| Metric | Windows Native | Docker Desktop | Home Server Docker |
+|---|---:|---:|---:|
+| Tests Passed | 1427 | 1427 | 1427 |
+| Test Failures | 0 | 0 | 0 |
+| Warnings | 2 | 2 | 2 |
+| Execution Time | 46.49 s | 46.48 s | 29.90 s |
+| Pass Rate | 100% | 100% | 100% |
+
+The two warnings concern date parsing during invalid-input
+validation tests. They do not represent failed tests.
+
+Execution times are observed results rather than a controlled
+hardware performance benchmark.
+
+### Home Server Resource Consumption
+
+| Component | Memory Usage | CPU Usage |
+|---|---:|---:|
+| FinOps Application | 69.99 MiB | 0.16% |
+| Floci Emulator | 48.18 MiB | 0.03% |
+| Combined | 118.17 MiB | 0.19% |
+
+Combined container memory consumption represented approximately
+1.6% of the guest virtual machine's memory.
+
+These measurements represent a point-in-time resource snapshot,
+not sustained load testing or peak resource requirements.
+
+### Home Server Deployment Validation
+
+The following checks were completed successfully:
+
+- Docker image construction.
+- Application and emulator container health checks.
+- Demonstration infrastructure initialization.
+- Local departmental budget initialization.
+- Native Floci budget provisioning.
+- Native EC2 resource provisioning and tagging.
+- Complete automated regression suite.
+- Persistence across container removal and recreation.
+- Preservation of native EC2 instance identity and resource tags.
+- Duplicate prevention during repeated initialization.
+- Private network connectivity.
+- Public DNS resolution.
+- Valid HTTPS certificate.
+- Unauthorized request rejection with HTTP 401.
+- HTTP-to-HTTPS redirection with HTTP 301.
+- Authenticated browser access.
+- Remote access to all 13 application modules.
+- Interactive dashboard navigation and filtering.
+- Remote Floci pricing retrieval.
+- Remote optimization analysis.
+- Downloadable PDF report generation.
+- Successful simulated certificate renewal.
+- Successful certificate deployment hook validation.
+
+### Final Business Scenario Results
+
+The integrated optimization engine was validated using the
+Medium implementation risk scenario.
+
+| Metric | Result |
+|---|---:|
+| Monthly Budget | $5,000.00 |
+| Baseline Monthly Cost | $5,290.53 |
+| Optimized Monthly Cost | $3,520.55 |
+| Estimated Monthly Savings | $1,769.98 |
+| Estimated Annual Recurring Savings | $21,239.77 |
+| Estimated First-Year Net Savings | $21,124.77 |
+| Estimated Cost Reduction | 33.46% |
+| Required Cost Reduction | 15.00% |
+| Remaining Monthly Budget | $1,479.45 |
+| Selected Recommendations | 7 |
+| Cost Reduction Target | Achieved |
+| Monthly Budget Target | Achieved |
+
+All financial amounts are expressed in USD.
+
+These results represent modeled financial outcomes based on
+emulator pricing, demonstration datasets and documented assumptions.
+They do not represent realized production savings or guarantee
+production workload performance.
+
+### Deployment Status
+
+The platform has completed development, automated testing,
+containerization, persistent storage validation and authenticated
+remote deployment.
+
+All 13 application modules are implemented and operational.
+
+The live demonstration environment is intended for authorized
+academic evaluation. It is not a multi-tenant production service.
